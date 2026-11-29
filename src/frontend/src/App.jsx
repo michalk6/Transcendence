@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import Spinner from 'react-bootstrap/Spinner'
 import Home from './pages/Home'
@@ -14,9 +14,17 @@ export function App() {
 
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
+  const userRef = useRef(null)
+
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
 
   useEffect(() => {
     setOnAuthExpired(() => {
+      if (!userRef.current) {
+        return
+      }
       setUser(null)
       routerNavigate('/login')
     })
