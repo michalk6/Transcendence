@@ -104,7 +104,7 @@ export default function PrivateChat({ otherUserId, otherUsername, onBack, socket
         Back
       </Button>
 
-      <div className="mb-1 text-body-secondary">{otherUsername}</div>
+      <div className="mb-1 text-body-secondary text-truncate">{otherUsername}</div>
 
       {errorAlert}
 
@@ -119,7 +119,7 @@ export default function PrivateChat({ otherUserId, otherUsername, onBack, socket
           }
           return (
             <div key={message.id}>
-              <span className="accent-neon">{senderLabel}</span>: {message.content}
+              <span className="accent-neon username-truncate">{senderLabel}</span>: {message.content}
             </div>
           )
         })}

@@ -63,7 +63,7 @@ export default function GeneralChat() {
       >
         {messages.map((message, index) => (
           <div key={index}>
-            <span style={{ color: getSenderColor(message.sender.id) }}>{message.sender.username}</span>: {message.content}
+            <span className="username-truncate" style={{ color: getSenderColor(message.sender.id) }}>{message.sender.username}</span>: {message.content}
           </div>
         ))}
         <div ref={messagesEndRef} />
