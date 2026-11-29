@@ -8,9 +8,19 @@ import Button from 'react-bootstrap/Button'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import SidePanel from '../components/SidePanel'
+import UserProfile from '../components/UserProfile'
+import GameRules from '../components/GameRules'
+import { fetchTopPlayers } from '../ranking'
 
 export default function Home({ onNavigate, user, onLogout, onUserUpdated }) {
   const [panelOpen, setPanelOpen] = useState(false)
+  const [topPlayers, setTopPlayers] = useState(null)
+  const [profileUsername, setProfileUsername] = useState(null)
+  const [showRules, setShowRules] = useState(false)
+
+  useEffect(() => {
+    fetchTopPlayers(3).then(setTopPlayers)
+  }, [])
 
   useEffect(() => {
     if (!user) {
@@ -58,6 +68,13 @@ export default function Home({ onNavigate, user, onLogout, onUserUpdated }) {
                 >
                   Play
                 </Button>
+                <Button
+                  variant="outline-secondary"
+                  className="mt-3"
+                  onClick={() => setShowRules(true)}
+                >
+                  How to play
+                </Button>
               </Card.Body>
             </Card>
           </Col>
@@ -66,12 +83,42 @@ export default function Home({ onNavigate, user, onLogout, onUserUpdated }) {
             <Card bg="body-tertiary" className="h-100">
               <Card.Body>
                 <Card.Title>Top 3 Ranking</Card.Title>
-                <ol className="text-body-secondary mt-2 ps-3"></ol>
+                {topPlayers && topPlayers.length === 0 && (
+                  <Card.Text className="text-body-secondary mt-2">
+                    No wins yet. Be the first!
+                  </Card.Text>
+                )}
+                {topPlayers && topPlayers.length > 0 && (
+                  <ol className="mt-2 ps-3 mb-0">
+                    {topPlayers.map((player) => (
+                      <li key={player.id} className="mb-1">
+                        <div className="d-flex justify-content-between gap-2">
+                          <Button
+                            variant="link"
+                            className="p-0 border-0 text-decoration-none text-truncate"
+                            style={{ maxWidth: '20ch' }}
+                            onClick={() => setProfileUsername(player.username)}
+                          >
+                            {player.username}
+                          </Button>
+                          <span className="accent-neon text-nowrap">{player.wins} {player.wins === 1 ? 'win' : 'wins'}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </Card.Body>
             </Card>
           </Col>
         </Row>
       </Container>
+
+      <UserProfile
+        username={profileUsername}
+        onClose={() => setProfileUsername(null)}
+      />
+
+      <GameRules show={showRules} onClose={() => setShowRules(false)} />
 
       <Footer />
     </>
