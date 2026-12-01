@@ -116,6 +116,25 @@
   white-space: nowrap;
 }
 
+.rules-text p,
+.rules-text li {
+  text-align: justify;
+}
+
+.rules-board {
+  width: max-content;
+  margin: 0.75rem auto;
+}
+
+.rules-board .board-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 0.75rem;
+}
+
 .turn-switch-link {
   padding: 0;
   border: none;

@@ -2,15 +2,24 @@ import { useEffect, useState } from 'react'
 import Modal from 'react-bootstrap/Modal'
 import Alert from 'react-bootstrap/Alert'
 import { apiFetch } from '../api'
+import { fetchPlayerStats } from '../ranking'
+import PlayerStats from './PlayerStats'
 
 export default function UserProfile({ username, onClose, onlineUserIds }) {
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
+  const [stats, setStats] = useState(null)
 
   useEffect(() => {
+    if (!username) {
+      return
+    }
+
     async function fetchProfile() {
       setError('')
       setProfile(null)
+      setStats(null)
+      fetchPlayerStats(username).then(setStats)
 
       const response = await apiFetch('/api/users/profile/' + username + '/')
       if (!response.ok) {
@@ -47,16 +56,19 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
       )
     }
 
-    let isOnline = false
+    let statusLine = null
     if (onlineUserIds) {
-      isOnline = onlineUserIds.has(profile.id)
-    }
-
-    let statusIconClass = 'bi bi-circle-fill text-secondary'
-    let statusLabel = 'Offline'
-    if (isOnline) {
-      statusIconClass = 'bi bi-circle-fill text-success'
-      statusLabel = 'Online'
+      let statusIconClass = 'bi bi-circle-fill text-secondary'
+      let statusLabel = 'Offline'
+      if (onlineUserIds.has(profile.id)) {
+        statusIconClass = 'bi bi-circle-fill text-success'
+        statusLabel = 'Online'
+      }
+      statusLine = (
+        <p className="mb-1">
+          <i className={statusIconClass} style={{ fontSize: '0.6rem' }}></i> {statusLabel}
+        </p>
+      )
     }
 
     profileContent = (
@@ -68,12 +80,11 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
           height={96}
           className="rounded-circle mb-3"
         />
-        <h5 className="accent-neon mb-1">{profile.username}</h5>
-        <p className="mb-1">
-          <i className={statusIconClass} style={{ fontSize: '0.6rem' }}></i> {statusLabel}
-        </p>
+        <h5 className="accent-neon mb-1 text-truncate mw-100">{profile.username}</h5>
+        {statusLine}
         {fullNameLine}
         {mutualFriendsLine}
+        <PlayerStats stats={stats} />
       </div>
     )
   }

@@ -278,7 +278,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
             <Form.Check
               key={friend.id}
               type="checkbox"
-              label={friend.username}
+              label={<span className="username-truncate">{friend.username}</span>}
               checked={selectedMemberIds.includes(friend.id)}
               onChange={() => toggleMember(friend.id)}
             />
@@ -331,7 +331,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
       >
         {messages.map((message) => (
           <div key={message.id}>
-            <span style={{ color: getSenderColor(message.sender) }}>{message.sender_username}</span>: {message.content}
+            <span className="username-truncate" style={{ color: getSenderColor(message.sender) }}>{message.sender_username}</span>: {message.content}
           </div>
         ))}
       </div>

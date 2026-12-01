@@ -441,7 +441,13 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
           {toggleBlockedLabel}
         </Button>
 
-        <BlocklistTab reloadKey={reloadKey} />
+        <BlocklistTab reloadKey={reloadKey} onOpenProfile={setProfileUsername} />
+
+        <UserProfile
+          username={profileUsername}
+          onClose={() => setProfileUsername(null)}
+          onlineUserIds={onlineUserIds}
+        />
       </>
     )
   }
@@ -479,7 +485,7 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
               >
                 <Button
                   variant="link"
-                  className="p-0 text-decoration-none"
+                  className="p-0 text-decoration-none username-truncate"
                   onClick={() => setProfileUsername(user.username)}
                 >
                   {user.username}
@@ -504,7 +510,7 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
               >
                 <Button
                   variant="link"
-                  className="p-0 text-decoration-none"
+                  className="p-0 text-decoration-none username-truncate"
                   onClick={() => setProfileUsername(request.sender.username)}
                 >
                   {request.sender.username}
@@ -557,7 +563,7 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
               {renderOnlineStatusIcon(friend.id)}
               <Button
                 variant="link"
-                className="p-0 text-decoration-none"
+                className="p-0 text-decoration-none username-truncate"
                 onClick={() => setProfileUsername(friend.username)}
               >
                 {friend.username}

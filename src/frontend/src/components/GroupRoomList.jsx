@@ -233,7 +233,7 @@ export default function GroupRoomList({ username, onOpenRoom }) {
             <Form.Check
               key={friend.id}
               type="checkbox"
-              label={friend.username}
+              label={<span className="username-truncate">{friend.username}</span>}
               checked={selectedMemberIds.includes(friend.id)}
               onChange={() => toggleMember(friend.id)}
             />

@@ -9,7 +9,7 @@ import SearchBox from './SearchBox'
 
 const BLOCKED_PAGE_SIZE = 10
 
-export default function BlocklistTab({ reloadKey }) {
+export default function BlocklistTab({ reloadKey, onOpenProfile }) {
   const [blocked, setBlocked] = useState([])
   const [blockedTerm, setBlockedTerm] = useState('')
   const [blockedPage, setBlockedPage] = useState(1)
@@ -111,7 +111,13 @@ export default function BlocklistTab({ reloadKey }) {
             key={user.id}
             className="d-flex justify-content-between align-items-center"
           >
-            <span>{user.username}</span>
+            <Button
+              variant="link"
+              className="p-0 text-decoration-none username-truncate"
+              onClick={() => onOpenProfile(user.username)}
+            >
+              {user.username}
+            </Button>
             <Button
               size="sm"
               variant="outline-secondary"

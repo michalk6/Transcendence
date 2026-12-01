@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
+import { fetchPlayerStats } from '../ranking'
+import PlayerStats from './PlayerStats'
 
 export default function ProfileTab({ user, onLogout, onUserUpdated }) {
   const [showEditForm, setShowEditForm] = useState(false)
@@ -13,6 +15,11 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [selectedFileName, setSelectedFileName] = useState('')
+  const [stats, setStats] = useState(null)
+
+  useEffect(() => {
+    fetchPlayerStats(user.username).then(setStats)
+  }, [user.username])
 
   const usernameRef = useRef(null)
   const emailRef = useRef(null)
@@ -281,9 +288,10 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
           height={96}
           className="rounded-circle mb-3"
         />
-        <h5 className="accent-neon mb-1">{user.username}</h5>
+        <h5 className="accent-neon mb-1 text-truncate mw-100">{user.username}</h5>
         {fullNameLine}
-        <p className="text-body-secondary mb-1">{user.email}</p>
+        <p className="text-body-secondary mb-1 text-truncate mw-100">{user.email}</p>
+        <PlayerStats stats={stats} />
       </div>
 
       {messageAlert}
