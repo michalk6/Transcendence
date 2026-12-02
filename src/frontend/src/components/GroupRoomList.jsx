@@ -3,10 +3,10 @@ import ListGroup from 'react-bootstrap/ListGroup'
 import Alert from 'react-bootstrap/Alert'
 import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
-import Pagination from 'react-bootstrap/Pagination'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
 import SearchBox from './SearchBox'
+import ListPagination from './ListPagination'
 
 const FRIENDS_PAGE_SIZE = 10
 const ROOMS_PAGE_SIZE = 10
@@ -177,44 +177,6 @@ export default function GroupRoomList({ username, onOpenRoom }) {
     }
   }
 
-  let roomsPagination = null
-  if (totalRoomsPages > 1) {
-    roomsPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={roomsPage <= 1}
-          onClick={() => setRoomsPage(roomsPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {roomsPage} / {totalRoomsPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={roomsPage >= totalRoomsPages}
-          onClick={() => setRoomsPage(roomsPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
-  let friendsPagination = null
-  if (totalFriendsPages > 1) {
-    friendsPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={friendsPage <= 1}
-          onClick={() => fetchFriends(friendsPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {friendsPage} / {totalFriendsPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={friendsPage >= totalFriendsPages}
-          onClick={() => fetchFriends(friendsPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
   let createFormContent = null
   if (showCreateForm) {
     createFormContent = (
@@ -226,7 +188,7 @@ export default function GroupRoomList({ username, onOpenRoom }) {
           placeholder="Search friends…"
         />
 
-        {friendsPagination}
+        <ListPagination page={friendsPage} totalPages={totalFriendsPages} onChange={fetchFriends} />
 
         <Form onSubmit={handleCreateRoom} className="mb-3">
           {friends.map((friend) => (
@@ -277,7 +239,7 @@ export default function GroupRoomList({ username, onOpenRoom }) {
       />
 
       {roomsContent}
-      {roomsPagination}
+      <ListPagination page={roomsPage} totalPages={totalRoomsPages} onChange={setRoomsPage} />
     </div>
   )
 }
