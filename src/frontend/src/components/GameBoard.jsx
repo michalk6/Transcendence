@@ -37,7 +37,12 @@ function findLastMove(oldBoard, newBoard) {
   return null
 }
 
-export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
+function playerName(players, symbol) {
+  const player = players[symbol]
+  return player ? player.username : symbol
+}
+
+export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack }) {
   const [board, setBoard] = useState(null)
   const [currentPlayer, setCurrentPlayer] = useState(null)
   const [nextBoard, setNextBoard] = useState(null)
@@ -56,7 +61,9 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
   const playersRef = useRef({ X: null, O: null })
 
   const opponentSymbol = mySymbol === 'X' ? 'O' : 'X'
-  const opponentJoined = Boolean(players[opponentSymbol])
+  const opponentJoined = spectator
+    ? Boolean(players.X && players.O)
+    : Boolean(players[opponentSymbol])
 
   function updatePlayers(newPlayers) {
     playersRef.current = newPlayers
@@ -76,6 +83,30 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
     setTurnDeadline(deadline)
   }
 
+  function describeWin(winningSymbol) {
+    if (spectator) {
+      return playerName(playersRef.current, winningSymbol) + ' won!'
+    }
+    return winningSymbol === mySymbol ? 'You won!' : 'You lost.'
+  }
+
+  function describeForfeit(forfeitUserId) {
+    const currentPlayers = playersRef.current
+    if (spectator) {
+      const forfeitSymbol = currentPlayers.X && currentPlayers.X.id === forfeitUserId ? 'X' : 'O'
+      const otherSymbol = forfeitSymbol === 'X' ? 'O' : 'X'
+      return playerName(currentPlayers, forfeitSymbol) + ' forfeited. '
+        + playerName(currentPlayers, otherSymbol) + ' wins.'
+    }
+    if (!currentPlayers[opponentSymbol]) {
+      return 'Match cancelled.'
+    }
+    if (forfeitUserId === userId) {
+      return 'You forfeited. Opponent wins.'
+    }
+    return 'Opponent forfeited. You win!'
+  }
+
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const socket = new WebSocket(
@@ -84,7 +115,7 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
     socketRef.current = socket
 
     socket.onopen = () => {
-      if (mySymbol === 'O') {
+      if (!spectator && mySymbol === 'O') {
         socket.send(JSON.stringify({ action: 'join' }))
       }
     }
@@ -97,12 +128,7 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
       } else if (data.type === 'move_result') {
         applyBoardState(data.board_state, data.turn_deadline)
         if (data.detail === 'winner_X' || data.detail === 'winner_O') {
-          const winningSymbol = data.detail.slice(-1)
-          if (winningSymbol === mySymbol) {
-            setResultMessage('You won!')
-          } else {
-            setResultMessage('You lost.')
-          }
+          setResultMessage(describeWin(data.detail.slice(-1)))
         } else if (data.detail === 'draw') {
           setResultMessage("It's a draw.")
         }
@@ -110,17 +136,9 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
         updatePlayers(data.players)
         setCurrentPlayer(data.current_player)
         setTurnDeadline(data.turn_deadline)
-      } else if (data.type === 'already_in_match') {
-        // already connected as a player, nothing to do
       } else if (data.type === 'user_forfeit') {
         setTurnDeadline(null)
-        if (!playersRef.current[opponentSymbol]) {
-          setResultMessage('Match cancelled.')
-        } else if (data.user_id === userId) {
-          setResultMessage('You forfeited. Opponent wins.')
-        } else {
-          setResultMessage('Opponent forfeited. You win!')
-        }
+        setResultMessage(describeForfeit(data.user_id))
       } else if (data.type === 'error') {
         if (data.code === 'unauthorized') {
           refreshAccessToken().then((refreshResponse) => {
@@ -177,6 +195,9 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
   }
 
   function isCellPlayable(boardIndex, cellIndex, smallBoard) {
+    if (spectator) {
+      return false
+    }
     if (!opponentJoined) {
       return false
     }
@@ -198,6 +219,29 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
     return true
   }
 
+  function winClassSuffix(symbol) {
+    if (spectator || symbol === mySymbol) {
+      return 'mine'
+    }
+    return 'opponent'
+  }
+
+  function renderPlayerLink(symbol) {
+    const player = players[symbol]
+    if (!player) {
+      return <span className="turn-switch-name">?</span>
+    }
+    return (
+      <button
+        type="button"
+        className="turn-switch-name turn-switch-link"
+        onClick={() => setProfileUsername(player.username)}
+      >
+        {player.username}
+      </button>
+    )
+  }
+
   let errorAlert = null
   if (error) {
     errorAlert = <Alert variant="danger" className="py-2 mb-0">{error}</Alert>
@@ -214,34 +258,27 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
   } else if (winner === 'draw') {
     statusLine = 'Game over - draw'
   } else if (winner) {
-    statusLine = 'Game over - ' + winner + ' won'
+    statusLine = 'Game over - ' + playerName(players, winner) + ' won'
   }
 
   let turnSwitch = null
   if (board && opponentJoined && !winner) {
-    const isMyTurn = currentPlayer === mySymbol
-    const opponent = players[opponentSymbol]
-    const myName = 'YOU'
-    let opponentLabel = <span className="turn-switch-name">?</span>
-    if (opponent) {
-      opponentLabel = (
-        <button
-          type="button"
-          className="turn-switch-name turn-switch-link"
-          onClick={() => setProfileUsername(opponent.username)}
-        >
-          {opponent.username}
-        </button>
-      )
+    let leftSymbol = mySymbol
+    let rightSymbol = opponentSymbol
+    let leftLabel = <span className="turn-switch-name">YOU</span>
+    if (spectator) {
+      leftSymbol = 'X'
+      rightSymbol = 'O'
+      leftLabel = renderPlayerLink('X')
     }
     turnSwitch = (
       <div className="turn-switch">
-        <div className={'turn-switch-side' + (isMyTurn ? ' turn-switch-active' : '')}>
-          <span className="turn-switch-name">{myName}</span> ({mySymbol})
+        <div className={'turn-switch-side' + (currentPlayer === leftSymbol ? ' turn-switch-active' : '')}>
+          {leftLabel} ({leftSymbol})
         </div>
         <div className="turn-switch-vs">vs</div>
-        <div className={'turn-switch-side' + (!isMyTurn ? ' turn-switch-active' : '')}>
-          {opponentLabel} ({opponentSymbol})
+        <div className={'turn-switch-side' + (currentPlayer === rightSymbol ? ' turn-switch-active' : '')}>
+          {renderPlayerLink(rightSymbol)} ({rightSymbol})
         </div>
       </div>
     )
@@ -278,7 +315,7 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
             smallBoardClass += ' small-board-finished'
           }
           if (boardWinningLine && boardWinningLine.includes(boardIndex)) {
-            smallBoardClass += winner === mySymbol ? ' small-board-win-mine' : ' small-board-win-opponent'
+            smallBoardClass += ' small-board-win-' + winClassSuffix(winner)
           }
 
           let smallBoardWinningLine = null
@@ -291,7 +328,7 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
               {smallBoard.cells.map((cellValue, cellIndex) => {
                 let cellClass = 'board-cell'
                 if (smallBoardWinningLine && smallBoardWinningLine.includes(cellIndex)) {
-                  cellClass += smallBoard.winner === mySymbol ? ' board-cell-win-mine' : ' board-cell-win-opponent'
+                  cellClass += ' board-cell-win-' + winClassSuffix(smallBoard.winner)
                 }
                 if (lastMove && lastMove.boardIndex === boardIndex && lastMove.cellIndex === cellIndex) {
                   cellClass += ' board-cell-last-move'
@@ -319,9 +356,9 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
     <div className="d-flex flex-column align-items-center">
       <div className="d-flex justify-content-between w-100 mb-3">
         <Button variant="outline-secondary" size="sm" onClick={onBack}>
-          ← Back to lobby
+          ← {spectator ? 'Back to live matches' : 'Back to lobby'}
         </Button>
-        {!winner && !resultMessage && board && (
+        {!spectator && !winner && !resultMessage && board && (
           <Button
             variant="outline-danger"
             size="sm"
@@ -332,7 +369,10 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
         )}
       </div>
 
-      <div className="text-body-secondary small">Match #{matchId}</div>
+      <div className="text-body-secondary small">
+        Match #{matchId}
+        {spectator && <span className="fst-italic ms-1">(spectating)</span>}
+      </div>
 
       {turnSwitch ? (
         <div className="d-flex align-items-center gap-2 mb-1">
@@ -348,18 +388,20 @@ export default function GameBoard({ matchId, mySymbol, userId, onBack }) {
 
       {boardContent}
 
-      <ConfirmModal
-        show={showForfeitConfirm}
-        title={opponentJoined ? 'Forfeit match' : 'Cancel match'}
-        body={
-          opponentJoined
-            ? <p>Give up this match? The other player will win.</p>
-            : <p>Cancel this match? Nobody has joined yet.</p>
-        }
-        confirmLabel={opponentJoined ? 'Forfeit' : 'Cancel match'}
-        onConfirm={handleConfirmForfeit}
-        onCancel={() => setShowForfeitConfirm(false)}
-      />
+      {!spectator && (
+        <ConfirmModal
+          show={showForfeitConfirm}
+          title={opponentJoined ? 'Forfeit match' : 'Cancel match'}
+          body={
+            opponentJoined
+              ? <p>Give up this match? The other player will win.</p>
+              : <p>Cancel this match? Nobody has joined yet.</p>
+          }
+          confirmLabel={opponentJoined ? 'Forfeit' : 'Cancel match'}
+          onConfirm={handleConfirmForfeit}
+          onCancel={() => setShowForfeitConfirm(false)}
+        />
+      )}
 
       <UserProfile
         username={profileUsername}
