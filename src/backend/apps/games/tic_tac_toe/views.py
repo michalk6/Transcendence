@@ -19,8 +19,15 @@ User = get_user_model()
             OpenApiParameter(
                 name="mine",
                 type=OpenApiTypes.BOOL,
-                description="`true` shows waiting and in progress matches of the logged user "
+                description="true shows waiting and in progress matches of the logged user "
                             "(use it to come back to a match). Login is required.",
+            ),
+            OpenApiParameter(
+                name="status",
+                type=OpenApiTypes.STR,
+                enum=["in_progress"],
+                description="in_progress shows all running matches of all players "
+                            "(used by spectator mode).",
             ),
         ],
     ),
@@ -36,6 +43,10 @@ class MatchListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         queryset = Match.objects.select_related("player_x", "player_o").order_by("id")
+
+        if self.request.query_params.get("status") == "in_progress":
+            return queryset.filter(status=Match.GameStatus.IN_PROGRESS)
+
         if self.request.query_params.get("mine") != "true":
             return queryset.filter(status=Match.GameStatus.WAITING)
 
