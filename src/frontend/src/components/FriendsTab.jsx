@@ -3,13 +3,13 @@ import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
 import ListGroup from 'react-bootstrap/ListGroup'
 import Alert from 'react-bootstrap/Alert'
-import Pagination from 'react-bootstrap/Pagination'
 import ConfirmModal from './ConfirmModal'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
 import BlocklistTab from './BlocklistTab'
 import SearchBox from './SearchBox'
 import UserProfile from './UserProfile'
+import ListPagination from './ListPagination'
 
 const RESULTS_PAGE_SIZE = 10
 const FRIENDS_PAGE_SIZE = 10
@@ -386,44 +386,6 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
     errorAlert = <Alert variant="danger" className="py-2">{error}</Alert>
   }
 
-  let resultsPagination = null
-  if (totalResultsPages > 1) {
-    resultsPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={resultsPage <= 1}
-          onClick={() => fetchResultsPage(resultsPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {resultsPage} / {totalResultsPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={resultsPage >= totalResultsPages}
-          onClick={() => fetchResultsPage(resultsPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
-  let friendsPagination = null
-  if (totalFriendsPages > 1) {
-    friendsPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={friendsPage <= 1}
-          onClick={() => fetchFriendsPage(friendsPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {friendsPage} / {totalFriendsPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={friendsPage >= totalFriendsPages}
-          onClick={() => fetchFriendsPage(friendsPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
   let toggleBlockedLabel = 'Blocked list'
   if (showBlocked) {
     toggleBlockedLabel = 'Back to friends'
@@ -475,7 +437,7 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
 
       {results.length > 0 && (
         <>
-          {resultsPagination}
+          <ListPagination page={resultsPage} totalPages={totalResultsPages} onChange={fetchResultsPage} />
 
           <ListGroup className="mb-2">
             {results.map((user) => (
@@ -546,7 +508,7 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
         placeholder="Search your friends…"
       />
 
-      {friendsPagination}
+      <ListPagination page={friendsPage} totalPages={totalFriendsPages} onChange={fetchFriendsPage} />
 
       <ListGroup>
         {friends.length === 0 && (

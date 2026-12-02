@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import ListGroup from 'react-bootstrap/ListGroup'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
-import Pagination from 'react-bootstrap/Pagination'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
+import ListPagination from './ListPagination'
 import UserProfile from './UserProfile'
 
 const MATCHES_PAGE_SIZE = 10
@@ -116,25 +116,6 @@ export default function GameLobby({ userId, onSelectMatch }) {
     )
   }
 
-  let matchesPagination = null
-  if (totalMatchesPages > 1) {
-    matchesPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={matchesPage <= 1}
-          onClick={() => fetchMatches(matchesPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {matchesPage} / {totalMatchesPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={matchesPage >= totalMatchesPages}
-          onClick={() => fetchMatches(matchesPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
   let matchesContent = null
   if (matches.length === 0) {
     if (!myMatch) {
@@ -187,7 +168,7 @@ export default function GameLobby({ userId, onSelectMatch }) {
 
       {myMatchContent}
       {matchesContent}
-      {matchesPagination}
+      <ListPagination page={matchesPage} totalPages={totalMatchesPages} onChange={fetchMatches} />
 
       <UserProfile
         username={profileUsername}
