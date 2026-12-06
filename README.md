@@ -300,7 +300,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 | 5 | User Management - Standard user management and authentication | Major | 2 | Michał, Bartosz, Piotr |
 | 6 | Gaming - Complete web-based game | Major | 2 | Michał, Łukasz |
 | 7 | Gaming - Remote players | Major | 2 | Michał, Piotr, Łukasz |
-| 8 | Gaming - Spectator mode | Minor | 1 | [TODO: who] |
+| 8 | Gaming - Spectator mode | Minor | 1 | Michał, Łukasz |
 | | **Total** | | **14** | |
 
 ### How each module was implemented
@@ -332,7 +332,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - General chat and private chat integrated with the friends list, `SearchBox` component, per-sender message colors.
 - Game lobby and game board over WebSockets with token refresh and reconnection.
 - Wins and rank on profiles, Top 3 ranking on the home page, illustrated "How to play" rules.
-- Challenges - a race condition in the token refresh (two parallel 401s refreshing the same rotated token and logging the user out) - solved with one shared in-flight refresh promise. [TODO: more]
+- Challenges - A race condition in the token refresh, where two parallel 401s refreshed the same rotated token and logged the user out. It was solved with one refresh promise shared by all requests. Another challenge was learning React from scratch, for example WebSocket handlers reading outdated state (stale closures), which was solved by keeping the current players in a ref.
 
 ### Bartosz Kaleta (`bkaleta`)
 - Registration wired to the API, switch of the frontend to cookie-based sessions with CSRF.
