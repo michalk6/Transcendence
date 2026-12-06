@@ -324,7 +324,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - Chat - models, REST API, WebSocket consumers, general chat, presence with heartbeat / TTL, WebSocket JWT auth.
 - Ultimate Tic-Tac-Toe engine, match creation, turn time limit.
 - OpenAPI / Swagger documentation for auth, users, relations, chat, WebSockets and the game.
-- Challenges - [TODO]
+- Challenges - WebSocket implementation due to limited and difficult-to-understand documentation, difficulties with testing and debugging, and learning Redis. Overcome through research, step-by-step implementation, manual testing of WebSockets and Redis integration using Postman, and AI assistance when other resources were insufficient.
 
 ### Łukasz Koc (`lkoc`)
 - First React prototype and the application skeleton (routing, auth pages, header, side panel, footer).
