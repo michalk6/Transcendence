@@ -53,6 +53,8 @@ cp .env.example .env
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Database credentials (used by the db container and by Django). |
 | `DB_HOST` / `DB_PORT` | `db` / `5432`. |
 | `REDIS_URL` | `redis://redis:6379/0`. |
+| `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` | Optional. Admin account created on startup, if it does not exist yet. Admin panel at `/admin/`. |
+
 
 `.env` is ignored by git. Never commit it.
 
