@@ -348,7 +348,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - Avatar upload with validation and default avatar.
 - Backend improvements - sender username in chat messages, room type filter, friend list excluding chat members.
 - Game backend - player usernames and join rules, one open match per user, cancelling a waiting match, ranking endpoint.
-- Challenges - [TODO]
+- Challenges - Making WebSockets work inside Docker. `REDIS_URL` was missing in `.env.example`, so Django tried to reach Redis on `127.0.0.1`, which inside a container means the container itself, and the connection failed. The fix was `REDIS_URL=redis://redis:6379/0`, where `redis` is the name of the Redis service in the Docker network, so containers can find each other by service name instead of by IP address.
 
 ## Resources
 
