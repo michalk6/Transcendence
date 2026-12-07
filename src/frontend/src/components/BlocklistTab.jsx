@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import Button from 'react-bootstrap/Button'
 import ListGroup from 'react-bootstrap/ListGroup'
 import Alert from 'react-bootstrap/Alert'
-import Pagination from 'react-bootstrap/Pagination'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
 import SearchBox from './SearchBox'
+import ListPagination from './ListPagination'
 
 const BLOCKED_PAGE_SIZE = 10
 
@@ -66,25 +66,6 @@ export default function BlocklistTab({ reloadKey, onOpenProfile }) {
     errorAlert = <Alert variant="danger" className="py-2">{error}</Alert>
   }
 
-  let blockedPagination = null
-  if (totalBlockedPages > 1) {
-    blockedPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={blockedPage <= 1}
-          onClick={() => fetchBlockedPage(blockedPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {blockedPage} / {totalBlockedPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={blockedPage >= totalBlockedPages}
-          onClick={() => fetchBlockedPage(blockedPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
   return (
     <>
       {errorAlert}
@@ -98,7 +79,7 @@ export default function BlocklistTab({ reloadKey, onOpenProfile }) {
         placeholder="Search blocked users…"
       />
 
-      {blockedPagination}
+      <ListPagination page={blockedPage} totalPages={totalBlockedPages} onChange={fetchBlockedPage} />
 
       <ListGroup>
         {blocked.length === 0 && (

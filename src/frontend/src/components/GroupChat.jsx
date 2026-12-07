@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
-import Pagination from 'react-bootstrap/Pagination'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
 import SearchBox from './SearchBox'
 import ConfirmModal from './ConfirmModal'
 import { getSenderColor } from '../senderColor'
+import ListPagination from './ListPagination'
 
 const FRIENDS_PAGE_SIZE = 10
 
@@ -229,25 +229,6 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
     addMembersButtonLabel = 'Cancel'
   }
 
-  let friendsPagination = null
-  if (totalFriendsPages > 1) {
-    friendsPagination = (
-      <Pagination size="sm" className="mb-2 justify-content-center">
-        <Pagination.Prev
-          disabled={friendsPage <= 1}
-          onClick={() => fetchFriends(friendsPage - 1)}
-        />
-        <Pagination.Item disabled>
-          {friendsPage} / {totalFriendsPages}
-        </Pagination.Item>
-        <Pagination.Next
-          disabled={friendsPage >= totalFriendsPages}
-          onClick={() => fetchFriends(friendsPage + 1)}
-        />
-      </Pagination>
-    )
-  }
-
   let renameFormContent = null
   if (showRenameForm) {
     renameFormContent = (
@@ -271,7 +252,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
           placeholder="Search friends…"
         />
 
-        {friendsPagination}
+        <ListPagination page={friendsPage} totalPages={totalFriendsPages} onChange={fetchFriends} />
 
         <Form onSubmit={handleAddMembers}>
           {friends.map((friend) => (
