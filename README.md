@@ -88,8 +88,8 @@ More details about the containers are in [DOCKER.md](DOCKER.md).
 | Member | 42 login | Role(s) | Responsibilities |
 |---|---|---|---|
 | Michał Kurek | `mikurek` | **Tech Lead / Architect**, Backend Developer | Chose the backend stack (Django, DRF, Channels, SimpleJWT), designed the database schema and the app structure, built authentication, users, relations, chat and the game engine, wrote the API documentation, reviewed backend changes. |
-| Łukasz Koc | `lkoc` | **Product Owner**, Frontend Developer | Created the React application skeleton and routing, login flow, general and private chat UI, game lobby and game board, ranking and profile stats, rules page. |
-| Bartosz Kaleta | `bkaleta` | **Project Manager**, Frontend Developer | Moved the frontend to cookie-based sessions with CSRF, built friends / blocklist / search UI, group chats, user profile with avatar and password change, Privacy Policy and Terms of Service. |
+| Łukasz Koc | `lkoc` | **Product Owner**, Frontend Developer | Made sure the app was easy to use for players (navigation, "How to play" page, Top 3 ranking on the home page, logged-out visitors not forced to the login page), checked finished features before they were merged, wrote the README for evaluators. |
+| Bartosz Kaleta | `bkaleta` | **Project Manager / Scrum Master**, Frontend Developer | Organized team meetings on Discord roughly every two weeks and split the tasks, kept a list of backend gaps the frontend ran into and reported them to the backend developers, reviewed and merged backend PRs, managed risks by delivering the mandatory Privacy Policy and Terms of Service early. |
 | Piotr Ruszkiewicz | `pruszkie` | **DevOps**, Backend Developer | Built the Docker / nginx / HTTPS infrastructure, avatar upload, chat API improvements, match usernames, ranking endpoint, match limits and cancellation. |
 
 The roles above follow the split suggested by the subject and we tried to stick to it, but in practice all four of us worked mainly as developers. Decisions, priorities and problems were discussed together at regular team meetings rather than handled by one person.
@@ -332,7 +332,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - General chat and private chat integrated with the friends list, `SearchBox` component, per-sender message colors.
 - Game lobby and game board over WebSockets with token refresh and reconnection.
 - Wins and rank on profiles, Top 3 ranking on the home page, illustrated "How to play" rules.
-- Challenges - A race condition in the token refresh, where two parallel 401s refreshed the same rotated token and logged the user out. It was solved with one refresh promise shared by all requests. Another challenge was learning React from scratch, for example WebSocket handlers reading outdated state (stale closures), which was solved by keeping the current players in a ref.
+- Challenges - A race condition in the token refresh, where two parallel 401s refreshed the same rotated token and logged the user out. It was solved with one refresh promise shared by all requests. Another challenge was learning React from scratch, for example WebSocket handlers reading outdated state, which was solved by keeping the current players in a ref.
 
 ### Bartosz Kaleta (`bkaleta`)
 - Registration wired to the API, switch of the frontend to cookie-based sessions with CSRF.
@@ -341,7 +341,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - Shared `ConfirmModal` component.
 - User profile with avatar, details editing and password change.
 - Privacy Policy and Terms of Service pages.
-- Challenges - [TODO]
+- Challenges - Switching login from tokens saved in the browser to secure cookies. The app could no longer read the token itself, so it had to ask the server on startup whether the user is logged in, send a CSRF token with every change, and refresh the session automatically when it expires. Another challenge was making chat messages appear live. The first message of a new private chat creates the room on the server, so the app had to pick up the new room from that first reply.
 
 ### Piotr Ruszkiewicz (`pruszkie`)
 - Docker Compose stack (PostgreSQL, Redis, Django on Daphne, nginx), self-signed TLS, HTTPS-only entry point, Makefile, `DOCKER.md`.
