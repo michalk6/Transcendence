@@ -11,7 +11,7 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
   const [showEditForm, setShowEditForm] = useState(false)
   const [showAvatarForm, setShowAvatarForm] = useState(false)
   const [showPasswordForm, setShowPasswordForm] = useState(false)
-  const [avatarVersion, setAvatarVersion] = useState(0)
+  const [avatarVersion, setAvatarVersion] = useState(() => Date.now())
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [selectedFileName, setSelectedFileName] = useState('')
@@ -101,7 +101,7 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
 
     avatarInputRef.current.value = ''
     setSelectedFileName('')
-    setAvatarVersion(avatarVersion + 1)
+    setAvatarVersion(Date.now())
     setMessage('Avatar updated.')
     setShowAvatarForm(false)
   }
@@ -157,7 +157,7 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       return
     }
 
-    setAvatarVersion(avatarVersion + 1)
+    setAvatarVersion(Date.now())
     setMessage('Avatar removed.')
   }
 

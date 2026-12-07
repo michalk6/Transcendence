@@ -9,6 +9,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
   const [stats, setStats] = useState(null)
+  const [avatarVersion, setAvatarVersion] = useState(0)
 
   useEffect(() => {
     if (!username) {
@@ -26,6 +27,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
         setError('Could not load profile.')
         return
       }
+      setAvatarVersion(Date.now())
       const data = await response.json()
       setProfile(data)
     }
@@ -74,7 +76,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
     profileContent = (
       <div className="d-flex flex-column align-items-center">
         <img
-          src={'/api/avatars/' + profile.username + '/'}
+          src={'/api/avatars/' + profile.username + '/?v=' + avatarVersion}
           alt={profile.username + "'s avatar"}
           width={96}
           height={96}
