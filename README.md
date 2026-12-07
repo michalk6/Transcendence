@@ -28,10 +28,10 @@ The goal of the project was to build a complete, production-like web application
 
 ### Prerequisites
 
-- Docker Engine with the Compose plugin (the `docker compose` command, Compose v2 or newer). Tested with Docker 29.4.3 and Docker Compose 5.1.3.
+- Docker Engine with the Compose plugin (the `docker compose` command, Compose v2 or newer). Tested with Docker 29.10.1 and Docker Compose 5.8.1 (rootless Docker on the school computers).
 - `make` (optional, only a shortcut).
 - Latest stable Google Chrome.
-- Free port `443` on the host (or any other port, see below).
+- A free HTTPS port on the host: `443`, or any port from `1024` up with rootless Docker (see Quick start).
 
 No Node.js or Python is needed on the host, because the frontend is built and the backend runs inside the containers.
 
@@ -45,7 +45,7 @@ cp .env.example .env
 
 | Variable | Meaning |
 |---|---|
-| `HTTPS_PORT` | Port on the host, default `443`. If busy, use e.g. `8443` and add it to `CSRF_TRUSTED_ORIGINS`. |
+| `HTTPS_PORT` | Port on the host, default `443`. With rootless Docker or if `443` is busy, use any free port from `1024` up (e.g. `8443`) and use the same port in `CSRF_TRUSTED_ORIGINS`. |
 | `SECRET_KEY` | Django secret key, **required**. Any long random string. |
 | `DEBUG` | Keep `False` in containers. |
 | `ALLOWED_HOSTS` | Hosts Django answers to. Add the machine's LAN IP to play from a second computer. |
@@ -56,20 +56,40 @@ cp .env.example .env
 
 `.env` is ignored by git. Never commit it.
 
-### Run
+### Quick start
 
 ```bash
-docker compose up -d --build      # or make
+git clone https://github.com/michalk6/Transcendence transcendence
+cd transcendence
+cp .env.example .env
 ```
 
-Open **https://localhost** (or `https://localhost:<HTTPS_PORT>`). The TLS certificate is self-signed, so the browser shows a warning the first time. Choose *Advanced → Proceed*.
+Edit `.env` and set at least:
+
+```bash
+SECRET_KEY=<any long random string, e.g. output of: openssl rand -hex 32>
+POSTGRES_PASSWORD=<any password>
+HTTPS_PORT=8443                              # example, any free port >= 1024
+CSRF_TRUSTED_ORIGINS=https://localhost:8443  # must use the same port
+```
+
+`8443` is only an example. Rootless Docker (e.g. on the school computers) cannot open ports below 1024, so pick any free port from 1024 up and use the same port in `CSRF_TRUSTED_ORIGINS`. On a machine with regular Docker you can keep `443` and `https://localhost` instead.
+
+Start everything with one command:
+
+```bash
+make                # or: docker compose up -d --build
+docker compose ps   # all services should be running
+```
+
+Open **https://localhost:8443** (or the port you chose) in Chrome. The TLS certificate is self-signed, so choose *Advanced → Proceed* the first time.
 
 ### Playing from two computers
 
-1. Find the IP of the machine running Docker (e.g. `192.168.1.20`).
-2. In `.env` add it to `ALLOWED_HOSTS` (`localhost,127.0.0.1,192.168.1.20`) and to `CSRF_TRUSTED_ORIGINS` (`https://localhost,https://192.168.1.20`).
-3. `docker compose up -d --build`.
-4. On the second computer open `https://192.168.1.20`, accept the certificate warning and log in with a different account.
+1. Find the IP of the machine running Docker (e.g. `hostname -I`, first address, e.g. `192.168.1.20`).
+2. In `.env` add it to `ALLOWED_HOSTS` (`localhost,127.0.0.1,192.168.1.20`) and to `CSRF_TRUSTED_ORIGINS` (`https://localhost:8443,https://192.168.1.20:8443`).
+3. `docker compose up -d --force-recreate`.
+4. On the second computer open `https://192.168.1.20:8443`, accept the certificate warning and log in with a different account.
 
 ### Useful commands
 
@@ -115,7 +135,7 @@ The roles above follow the split suggested by the subject and we tried to stick 
 | Cache / state | **Redis 7** | Channels layer, presence (online status with TTL), live game state, per-match locks against race conditions. |
 | API docs | **drf-spectacular** (OpenAPI 3, Swagger UI) | Generated, always up-to-date documentation. |
 | Image processing | **Pillow** | Avatar validation (type, size), resize and re-encode. |
-| Infrastructure | **Docker Compose**, **nginx** (TLS 1.2/1.3, reverse proxy) | Whole stack with one command, only port 443 exposed. |
+| Infrastructure | **Docker Compose**, **nginx** (TLS 1.2/1.3, reverse proxy) | Whole stack with one command, only one HTTPS port exposed. |
 
 ## Database Schema
 
@@ -288,6 +308,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 | 404 page | For unknown routes. | Łukasz |
 | Docker & HTTPS | Compose stack, nginx TLS reverse proxy, single command start. | Piotr |
 | API documentation | OpenAPI schema + Swagger UI. | Michał |
+| Spectator mode | "Live matches" tab, watch any match in progress in real time. | Michał (backend), Łukasz (frontend) |
 
 ## Modules
 
@@ -348,7 +369,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - Avatar upload with validation and default avatar.
 - Backend improvements - sender username in chat messages, room type filter, friend list excluding chat members.
 - Game backend - player usernames and join rules, one open match per user, cancelling a waiting match, ranking endpoint.
-- Challenges - [TODO]
+- Challenges - Making WebSockets work inside Docker. `REDIS_URL` was missing in `.env.example`, so Django tried to reach Redis on `127.0.0.1`, which inside a container means the container itself, and the connection failed. The fix was `REDIS_URL=redis://redis:6379/0`, where `redis` is the name of the Redis service in the Docker network, so containers can find each other by service name instead of by IP address.
 
 ## Resources
 
