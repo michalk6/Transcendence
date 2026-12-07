@@ -83,6 +83,9 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
   }
 
   function renderFriendAction(friend) {
+    if (friend.friendship_status === 'self') {
+      return <span className="small accent-neon">You</span>
+    }
     if (friend.friendship_status === 'friends') {
       return <span className="small text-success">Friend</span>
     }
