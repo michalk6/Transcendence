@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by [mikurek], [lkoc], [bkaleta], [pruszkie].*
+*This project has been created as part of the 42 curriculum by mikurek, lkoc, bkaleta, pruszkie.*
 
 # Ultimate TTT - ft_transcendence
 
@@ -14,11 +14,12 @@ The goal of the project was to build a complete, production-like web application
 
 ### Key features
 
-- Account system - sign up, log in, log out (also from all sessions), password change, profile editing, avatar upload with a default avatar.
+- Account system - sign up, log in (by username or email), log out, password change, profile editing, avatar upload with a default avatar.
 - Secure authentication with JWT stored in **HttpOnly cookies**, refresh-token rotation and blacklisting, CSRF protection.
-- Social layer - user search with pagination, friend requests (send / accept / reject / cancel), friends list, block list, mutual friends, public profiles with **live online status**.
-- Chat - global general chat, private 1-to-1 chats with friends, group chats (create, rename, add members, leave), message history stored in the database, messages delivered live over WebSockets.
+- Social layer - user search with pagination, friend requests (send / accept / reject / cancel), friends list, block list, mutual friends, public profiles with **live online status** and a friends list that can be searched, filtered and sorted.
+- Chat - global general chat, private 1-to-1 chats with friends, group chats (create, rename, add members, leave), messages delivered live over WebSockets. Private and group history is stored in the database, the general chat keeps the last 100 messages in Redis.
 - Game - Ultimate Tic-Tac-Toe between two players on two different computers, with a live lobby, 60-second turn timer (timeout = forfeit), forfeit / cancel, coming back to your running match, and win / loss / draw detection on the server.
+- Spectator mode - a "Live matches" tab where any logged-in user can watch a match in progress in real time.
 - Ranking - wins counter, Top 3 on the home page, wins and rank on every profile.
 - "How to play" rules with an illustrated board.
 - Privacy Policy and Terms of Service pages linked from the footer, with required consent on registration.
@@ -55,7 +56,6 @@ cp .env.example .env
 | `REDIS_URL` | `redis://redis:6379/0`. |
 | `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` | Optional. Admin account created on startup, if it does not exist yet. Admin panel at `/admin/`. |
 
-
 `.env` is ignored by git. Never commit it.
 
 ### Quick start
@@ -66,14 +66,31 @@ cd transcendence
 cp .env.example .env
 ```
 
-Edit `.env` and set at least:
+Edit `.env`. A complete file for the school computers can look like this:
 
 ```bash
-SECRET_KEY=<any long random string, e.g. output of: openssl rand -hex 32>
-POSTGRES_PASSWORD=<any password>
-HTTPS_PORT=8443                              # example, any free port >= 1024
-CSRF_TRUSTED_ORIGINS=https://localhost:8443  # must use the same port
+HTTPS_PORT=8443
+
+SECRET_KEY=change-me-to-a-long-random-string
+DEBUG=False
+ALLOWED_HOSTS=localhost,127.0.0.1
+CSRF_TRUSTED_ORIGINS=https://localhost:8443
+
+POSTGRES_DB=transcendence
+POSTGRES_USER=transcendence
+POSTGRES_PASSWORD=change-me
+DB_HOST=db
+DB_PORT=5432
+
+REDIS_URL=redis://redis:6379/0
+
+# optional admin account for /admin/
+DJANGO_SUPERUSER_USERNAME=admin
+DJANGO_SUPERUSER_EMAIL=admin@example.com
+DJANGO_SUPERUSER_PASSWORD=change-me
 ```
+
+Replace every `change-me` value with your own. A random `SECRET_KEY` can be generated with `openssl rand -hex 32`. The other values can stay as they are.
 
 `8443` is only an example. Rootless Docker (e.g. on the school computers) cannot open ports below 1024, so pick any free port from 1024 up and use the same port in `CSRF_TRUSTED_ORIGINS`. On a machine with regular Docker you can keep `443` and `https://localhost` instead.
 
@@ -130,7 +147,7 @@ The roles above follow the split suggested by the subject and we tried to stick 
 |---|---|---|
 | Frontend | **React 18**, **Vite 5**, **React Router 7** | Component model, huge ecosystem, fast dev server and build. |
 | Styling | **Bootstrap 5**, **React-Bootstrap**, Bootstrap Icons, small custom theme (`theme.css`) | Ready, responsive and accessible components, dark theme out of the box. |
-| Backend | **Python / Django 5**, **Django REST Framework** | Mature framework with ORM, migrations, admin and auth built in. |
+| Backend | **Python 3.12 / Django**, **Django REST Framework** | Mature framework with ORM, migrations, admin and auth built in. |
 | Real-time | **Django Channels**, **Daphne** (ASGI), **channels-redis** | WebSockets in the same codebase as the REST API. |
 | Auth | **SimpleJWT** in HttpOnly cookies, token rotation + blacklist, CSRF | Tokens are not reachable from JavaScript (XSS), sessions can be revoked. |
 | Database | **PostgreSQL 16** | Relational data (users, friendships, chat rooms, matches) with constraints and transactions; safe under concurrent users. |
@@ -295,13 +312,13 @@ The live board of a running match is kept in Redis, only the final result is wri
 
 | Feature | Description | Member(s) |
 |---|---|---|
-| Registration & login | Email + password sign-up with password validators, login by username or email, logout, logout from all sessions. | Michał (backend), Łukasz, Bartosz (frontend) |
+| Registration & login | Email + password sign-up with password validators, login by username or email, logout. | Michał (backend), Łukasz, Bartosz (frontend) |
 | Session security | JWT in HttpOnly cookies, refresh rotation + blacklist, CSRF, automatic token refresh in the frontend. | Michał (backend), Bartosz, Łukasz (frontend) |
-| User profile | Edit profile data, change password, public profile page, wins and rank. | Michał (backend), Bartosz, Łukasz (frontend) |
+| User profile | Edit profile data, change password, public profile with wins, rank and a friends list (search, filter by mutual friends, sort by name, pagination, add friend). | Michał (backend), Bartosz, Łukasz (frontend) |
 | Avatars | Upload (JPEG/PNG/WEBP, max 2 MB, resized), default avatar, stored in a Docker volume. | Piotr (backend), Bartosz (frontend) |
 | Friends & blocklist | Friend requests, friends list, mutual friends, block / unblock, search with pagination. | Michał (backend), Bartosz, Łukasz (frontend) |
 | Online status | Presence over WebSocket with heartbeat and TTL in Redis. | Michał (backend), Łukasz (frontend) |
-| General chat | One global room for all logged-in users, live. | Michał (backend), Łukasz (frontend) |
+| General chat | One global room for all logged-in users, live, last 100 messages kept in Redis. | Michał (backend), Łukasz (frontend) |
 | Private & group chats | 1-to-1 chats with friends, group rooms with rename / add members / leave, history, live delivery. | Michał, Piotr (backend), Bartosz, Łukasz (frontend) |
 | Ultimate Tic-Tac-Toe | Server-side rules, lobby, turn timer, forfeit / cancel, rejoin, results. | Michał, Piotr (backend), Łukasz (frontend) |
 | Ranking | Wins per player, Top 3 on home page, rank on profiles. | Piotr (backend), Łukasz (frontend) |
@@ -324,18 +341,20 @@ The live board of a running match is kept in Redis, only the final result is wri
 | 6 | Gaming - Complete web-based game | Major | 2 | Michał, Łukasz |
 | 7 | Gaming - Remote players | Major | 2 | Michał, Piotr, Łukasz |
 | 8 | Gaming - Spectator mode | Minor | 1 | Michał, Łukasz |
-| | **Total** | | **14** | |
+| 9 | Web - Advanced search with filters, sorting and pagination | Minor | 1 | Michał, Łukasz |
+| | **Total** | | **15** | |
 
 ### How each module was implemented
 
 1. **Frameworks** - React (Vite, React Router) on the frontend, Django + DRF on the backend. Chosen because the team wanted a mainstream, well-documented stack with built-in auth, ORM and admin.
 2. **Real-time (WebSockets)** - Django Channels on Daphne with a Redis channel layer. The sockets are `/ws/chat/` (private / group chat + presence), `/ws/chat/general/`, `/ws/games/tictactoe/lobby/` (list of open matches pushed to everyone), `/ws/games/tictactoe/<id>/` (match). Authentication reads the JWT cookie during the handshake; an expired token gets an `unauthorized` error, the client refreshes the cookie and reconnects. Presence uses a heartbeat and a TTL in Redis so closed tabs go offline.
-3. **User interaction** - chat (general, private, group, with persistent history), public profiles, friends system (requests, list, remove) and blocklist; blocked users cannot start chats.
+3. **User interaction** - chat (general, private and group, with private and group history stored in the database), public profiles, friends system (requests, list, remove) and blocklist; blocked users cannot start chats.
 4. **ORM** - every table is a Django model with migrations; queries such as mutual friends, friendship/block status and ranking use ORM annotations (`Exists`, `Count`) instead of raw SQL.
 5. **Standard user management** - profile update, avatar upload with a default avatar, friends with online status, profile page; passwords hashed and salted by Django (PBKDF2).
 6. **Web-based game** - Ultimate Tic-Tac-Toe. Rules, move validation and win / draw detection live on the server (`apps/games/tic_tac_toe/game.py`), the client only sends moves. Clear win / loss conditions and a rules page.
 7. **Remote players** - two players on two computers play through the same match socket. Each move is processed under a Redis lock to avoid race conditions; a 60-second turn deadline handles a player who disappears (timeout = forfeit); a player who leaves can come back to their running match from the lobby (`?mine=true`); the socket reconnects after a session refresh.
 8. **Spectator mode** - any user can open a match that is in progress and watch it live. The match WebSocket sends the current board to everyone who connects and broadcasts every move to the whole match group, so spectators get real-time updates without being able to move (only `player_x` and `player_o` can play).
+9. **Advanced search** - the friends list on every public profile can be searched by name, filtered (all / mutual / not mutual friends), sorted (your friends first, name A-Z, name Z-A) and paginated. All options can be combined, and the work is done by the database through `GET /api/users/profile/<username>/friends/?search=&mutuality=&sort=&page=`, so only one page of results is sent to the browser. Chosen because friends lists are the main way to find people to play with.
 
 ## Individual Contributions
 
@@ -355,6 +374,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - General chat and private chat integrated with the friends list, `SearchBox` component, per-sender message colors.
 - Game lobby and game board over WebSockets with token refresh and reconnection.
 - Wins and rank on profiles, Top 3 ranking on the home page, illustrated "How to play" rules.
+- Spectator mode ("Live matches" tab, read-only live board), searchable friends list on profiles, frontend form validation.
 - Challenges - A race condition in the token refresh, where two parallel 401s refreshed the same rotated token and logged the user out. It was solved with one refresh promise shared by all requests. Another challenge was learning React from scratch, for example WebSocket handlers reading outdated state, which was solved by keeping the current players in a ref.
 
 ### Bartosz Kaleta (`bkaleta`)
