@@ -117,6 +117,12 @@ class FriendListView(generics.ListAPIView):
         queryset = annotate_and_sort_by_friendship_status(queryset, user)
         queryset = annotate_mutual_friend_count(queryset, user)
 
+        sort = self.request.query_params.get("sort")
+        if sort == "username":
+            queryset = queryset.order_by("username")
+        elif sort == "-username":
+            queryset = queryset.order_by("-username")
+
         return queryset
 
 
