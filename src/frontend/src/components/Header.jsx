@@ -19,17 +19,12 @@ export default function Header({ onNavigate, user, onLogout, onOpenPanel }) {
         </Navbar.Brand>
 
         <div className="d-flex gap-2 align-items-center">
-          {user ? (
-            <Button variant="outline-secondary"
-              onClick={() => {
-                if (onOpenPanel) {
-                  onOpenPanel();
-                }
-              }}
-            >
+          {user && onOpenPanel && (
+            <Button variant="outline-secondary" onClick={onOpenPanel}>
               Menu
             </Button>
-          ) : (
+          )}
+          {!user && (
             <>
               <Button variant="outline-secondary"
                 onClick={() => {

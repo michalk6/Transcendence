@@ -51,7 +51,7 @@ export default function Game({ onNavigate, user, onLogout, onUserUpdated }) {
     }
 
     gameContent = (
-      <Card bg="body-tertiary" style={{ minWidth: '400px' }}>
+      <Card bg="body-tertiary" style={{ minWidth: 'min(400px, 100%)' }}>
         <Card.Header>
           <Nav variant="tabs" activeKey={activeTab} onSelect={(key) => setActiveTab(key)}>
             <Nav.Item>

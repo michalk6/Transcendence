@@ -56,8 +56,9 @@
 }
 
 .board-cell {
-  width: 32px;
-  height: 32px;
+  width: min(32px, calc((100vw - 128px) / 9));
+  height: min(32px, calc((100vw - 128px) / 9));
+  padding: 0;
   background: black;
   border: 1px solid grey;
   color: #fff;
