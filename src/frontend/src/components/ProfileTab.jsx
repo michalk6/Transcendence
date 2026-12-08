@@ -5,6 +5,7 @@ import Alert from 'react-bootstrap/Alert'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
 import { fetchPlayerStats } from '../ranking'
+import { checkRequired, checkEmail, checkNewPassword, checkRepeatPassword } from '../validation'
 import PlayerStats from './PlayerStats'
 
 export default function ProfileTab({ user, onLogout, onUserUpdated }) {
@@ -47,6 +48,18 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
     event.preventDefault()
     setError('')
     setMessage('')
+
+    const usernameError = checkRequired(usernameRef.current.value)
+    if (usernameError) {
+      setError('Username: ' + usernameError)
+      return
+    }
+
+    const emailError = checkEmail(emailRef.current.value)
+    if (emailError) {
+      setError('Email: ' + emailError)
+      return
+    }
 
     const response = await apiFetch('/api/users/me/', {
       method: 'PATCH',
@@ -120,6 +133,26 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
     setError('')
     setMessage('')
 
+    const newPassword = newPasswordRef.current.value
+
+    const currentPasswordError = checkRequired(currentPasswordRef.current.value)
+    if (currentPasswordError) {
+      setError('Current password: ' + currentPasswordError)
+      return
+    }
+
+    const newPasswordError = checkNewPassword(newPassword)
+    if (newPasswordError) {
+      setError('New password: ' + newPasswordError)
+      return
+    }
+
+    const repeatPasswordError = checkRepeatPassword(newPassword, repeatPasswordRef.current.value)
+    if (repeatPasswordError) {
+      setError('Repeat new password: ' + repeatPasswordError)
+      return
+    }
+
     const response = await apiFetch('/api/users/me/password/', {
       method: 'PATCH',
       headers: {
@@ -128,7 +161,7 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       },
       body: JSON.stringify({
         current_password: currentPasswordRef.current.value,
-        new_password: newPasswordRef.current.value,
+        new_password: newPassword,
         repeat_password: repeatPasswordRef.current.value,
       }),
     })
