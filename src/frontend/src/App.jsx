@@ -34,6 +34,11 @@ export function App() {
 
   useEffect(() => {
     async function checkSession() {
+      if (!getCsrfToken()) {
+        setCheckingSession(false)
+        return
+      }
+
       const response = await apiFetch('/api/users/me/')
       if (response.ok) {
         const data = await response.json()

@@ -22,19 +22,24 @@ export default function PrivateChat({ otherUserId, otherUsername, onBack, socket
   }
 
   async function fetchRoom() {
-    const response = await apiFetch('/api/chat/chat-rooms/user/' + otherUserId + '/')
-    if (response.status === 404) {
-      setRoomId(null)
-      setMessages([])
-      return
-    }
+    const params = new URLSearchParams({
+      room_type: 'PRIVATE',
+      page_size: 100,
+    })
+    const response = await apiFetch('/api/chat/chat-rooms/?' + params)
     if (!response.ok) {
       setError('Could not load conversation.')
       return
     }
     const data = await response.json()
-    setRoomId(data.id)
-    await fetchMessages(data.id)
+    const room = data.results.find((chatRoom) => chatRoom.members.includes(otherUserId))
+    if (!room) {
+      setRoomId(null)
+      setMessages([])
+      return
+    }
+    setRoomId(room.id)
+    await fetchMessages(room.id)
   }
 
   useEffect(() => {
