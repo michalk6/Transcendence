@@ -115,7 +115,8 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
     socketRef.current = socket
 
     socket.onopen = () => {
-      if (!spectator && mySymbol === 'O') {
+      setError('')
+      if (!spectator && mySymbol === 'O' && reconnectKey === 0) {
         socket.send(JSON.stringify({ action: 'join' }))
       }
     }
@@ -154,7 +155,28 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
       }
     }
 
+    let closedByUs = false
+    let retryTimer = null
+
+    socket.onclose = (event) => {
+      if (closedByUs || event.code === 1000) {
+        return
+      }
+      if (event.code === 4404 || event.code === 4500) {
+        setTurnDeadline(null)
+        setResultMessage('This match is no longer available.')
+        return
+      }
+      if (event.code >= 4000) {
+        return
+      }
+      setError('Connection lost, reconnecting…')
+      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+    }
+
     return () => {
+      closedByUs = true
+      clearTimeout(retryTimer)
       socket.close()
     }
   }, [matchId, reconnectKey])
@@ -182,6 +204,10 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
     if (!board) {
       return
     }
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) {
+      setError('Connection lost, reconnecting…')
+      return
+    }
     socketRef.current.send(JSON.stringify({
       action: 'make_move',
       next_board: boardIndex,
@@ -191,10 +217,17 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
 
   async function handleConfirmForfeit() {
     setShowForfeitConfirm(false)
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) {
+      setError('Connection lost, reconnecting…')
+      return
+    }
     socketRef.current.send(JSON.stringify({ action: 'forfeit' }))
   }
 
   function isCellPlayable(boardIndex, cellIndex, smallBoard) {
+    if (resultMessage) {
+      return false
+    }
     if (spectator) {
       return false
     }

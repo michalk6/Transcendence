@@ -8,6 +8,7 @@ import GeneralChat from './GeneralChat'
 import GroupRoomList from './GroupRoomList'
 import PrivateChat from './PrivateChat'
 import GroupChat from './GroupChat'
+import { refreshAccessToken } from '../api'
 
 export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated }) {
   const [reloadKey, setReloadKey] = useState(0)
@@ -18,6 +19,7 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
   const [lastMessage, setLastMessage] = useState(null)
   const [lastError, setLastError] = useState(null)
   const [onlineUserIds, setOnlineUserIds] = useState(new Set())
+  const [reconnectKey, setReconnectKey] = useState(0)
   const bump = () => setReloadKey(reloadKey + 1)
 
   useEffect(() => {
@@ -54,11 +56,35 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
       socket.send(JSON.stringify({ action: 'get_online_users' }))
     }
 
+    let closedByUs = false
+    let retryTimer = null
+
+    socket.onclose = (event) => {
+      setChatSocket(null)
+      if (closedByUs || event.code === 1000) {
+        return
+      }
+      if (event.code === 4401) {
+        refreshAccessToken().then((response) => {
+          if (response.ok) {
+            setReconnectKey((key) => key + 1)
+          }
+        })
+        return
+      }
+      if (event.code >= 4000) {
+        return
+      }
+      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+    }
+
     return () => {
+      closedByUs = true
+      clearTimeout(retryTimer)
       socket.close()
       setChatSocket(null)
     }
-  }, [user])
+  }, [user, reconnectKey])
 
   function handleMessage(friend) {
     setChatPartner(friend)
