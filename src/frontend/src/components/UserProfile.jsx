@@ -7,6 +7,7 @@ import { apiFetch } from '../api'
 import { fetchPlayerStats } from '../ranking'
 import PlayerStats from './PlayerStats'
 import ListPagination from './ListPagination'
+import SearchBox from './SearchBox'
 import Button from 'react-bootstrap/Button'
 import { getCsrfToken } from '../csrf'
 
@@ -22,8 +23,9 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
   const [friendsCount, setFriendsCount] = useState(0)
   const [mutuality, setMutuality] = useState('all')
   const [sort, setSort] = useState('')
+  const [friendsTerm, setFriendsTerm] = useState('')
 
-  async function fetchFriends(page, nextMutuality = mutuality, nextSort = sort) {
+  async function fetchFriends(page, nextMutuality = mutuality, nextSort = sort, nextTerm = friendsTerm) {
     const params = new URLSearchParams({
       page: page,
       page_size: FRIENDS_PAGE_SIZE,
@@ -34,6 +36,9 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
     if (nextSort) {
       params.set('sort', nextSort)
     }
+    if (nextTerm) {
+      params.set('search', nextTerm)
+    }
     const response = await apiFetch('/api/users/profile/' + username + '/friends/?' + params)
     if (!response.ok) {
       return
@@ -42,6 +47,11 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
     setFriends(data.results)
     setFriendsCount(data.count)
     setFriendsPage(page)
+  }
+
+  function handleFriendsSearch(event) {
+    event.preventDefault()
+    fetchFriends(1)
   }
 
   function handleMutualityChange(event) {
@@ -119,6 +129,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
       setFriendsCount(0)
       setMutuality('all')
       setSort('')
+      setFriendsTerm('')
       fetchPlayerStats(username).then(setStats)
 
       const response = await apiFetch('/api/users/profile/' + username + '/')
@@ -129,7 +140,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
       setAvatarVersion(Date.now())
       const data = await response.json()
       setProfile(data)
-      fetchFriends(1, 'all', '')
+      fetchFriends(1, 'all', '', '')
     }
     fetchProfile()
   }, [username])
@@ -203,7 +214,9 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
     )
 
     let emptyLabel = 'No friends yet.'
-    if (mutuality === 'mutual') {
+    if (friendsTerm) {
+      emptyLabel = 'No matching friends.'
+    } else if (mutuality === 'mutual') {
       emptyLabel = 'No mutual friends.'
     } else if (mutuality === 'not_mutual') {
       emptyLabel = 'No other friends.'
@@ -212,6 +225,12 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
     const friendsSection = (
       <div className="w-100 mb-2">
         <h6 className="mb-2">Friends</h6>
+        <SearchBox
+          value={friendsTerm}
+          onChange={setFriendsTerm}
+          onSubmit={handleFriendsSearch}
+          placeholder="Search friends…"
+        />
         <div className="d-flex gap-2 mb-2">
           {mutualitySelect}
           {sortSelect}
