@@ -375,7 +375,7 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
       </div>
 
       {turnSwitch ? (
-        <div className="d-flex align-items-center gap-2 mb-1">
+        <div className="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-1">
           {turnSwitch}
           {timerBox}
         </div>
