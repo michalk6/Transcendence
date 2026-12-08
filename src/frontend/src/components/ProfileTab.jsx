@@ -5,7 +5,7 @@ import Alert from 'react-bootstrap/Alert'
 import { getCsrfToken } from '../csrf'
 import { apiFetch } from '../api'
 import { fetchPlayerStats } from '../ranking'
-import { checkRequired, checkEmail, checkNewPassword, checkRepeatPassword } from '../validation'
+import { checkRequired, checkUsername, checkEmail, checkNewPassword, checkRepeatPassword } from '../validation'
 import PlayerStats from './PlayerStats'
 
 export default function ProfileTab({ user, onLogout, onUserUpdated }) {
@@ -49,7 +49,7 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
     setError('')
     setMessage('')
 
-    const usernameError = checkRequired(usernameRef.current.value)
+    const usernameError = checkUsername(usernameRef.current.value)
     if (usernameError) {
       setError('Username: ' + usernameError)
       return

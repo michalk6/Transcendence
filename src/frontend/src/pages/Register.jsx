@@ -4,7 +4,7 @@ import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 import { Link } from 'react-router-dom'
 import AuthCard from '../components/AuthCard'
-import { checkRequired, checkEmail, checkNewPassword, checkRepeatPassword } from '../validation'
+import { checkUsername, checkEmail, checkNewPassword, checkRepeatPassword } from '../validation'
 
 export default function Register({ onNavigate, onAuthed }) {
   const usernameRef = useRef(null)
@@ -26,7 +26,7 @@ export default function Register({ onNavigate, onAuthed }) {
     setErrors({})
     setFormError('')
 
-    const usernameError = checkRequired(username)
+    const usernameError = checkUsername(username)
     const emailError = checkEmail(email)
     const passwordError = checkNewPassword(password)
     const repeatPasswordError = checkRepeatPassword(password, repeatPassword)
