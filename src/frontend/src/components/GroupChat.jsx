@@ -233,7 +233,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
   if (showRenameForm) {
     renameFormContent = (
       <Form onSubmit={handleRename} className="d-flex gap-2 mb-2">
-        <Form.Control ref={nameRef} placeholder="New name" defaultValue={displayName} />
+        <Form.Control ref={nameRef} placeholder="New name" defaultValue={displayName} maxLength={100} />
         <Button type="submit" size="sm" className="btn-register">
           Save
         </Button>
@@ -311,14 +311,14 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
         style={{ height: '250px', backgroundColor: '#000', border: '1px solid #333' }}
       >
         {messages.map((message) => (
-          <div key={message.id}>
+          <div key={message.id} className="text-break">
             <span className="username-truncate" style={{ color: getSenderColor(message.sender) }}>{message.sender_username}</span>: {message.content}
           </div>
         ))}
       </div>
 
       <Form onSubmit={handleSend} className="d-flex gap-2">
-        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" />
+        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
         <Button type="submit">Send</Button>
       </Form>
 

@@ -36,3 +36,13 @@ export function checkRepeatPassword(password, repeatPassword) {
   }
   return null
 }
+
+export function checkUsername(value) {
+  if (value.trim() === '') {
+    return 'This field may not be blank.'
+  }
+  if (!/^[\w.@+-]+$/.test(value)) {
+    return 'Enter a valid username. This value may contain only letters, numbers, and @/./+/-/_ characters.'
+  }
+  return null
+}
