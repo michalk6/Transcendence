@@ -50,7 +50,7 @@ def set_auth_cookies(request: Request, response: Response) -> Response:
     response.set_cookie(
         key=settings.SIMPLE_JWT.get("AUTH_COOKIE_CSRF", "csrftoken"),
         value=csrf_token,
-        max_age=int(settings.SIMPLE_JWT["CSRF_TOKEN_LIFETIME"].total_seconds()),
+        max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()),
         **csrf_cookie_options,
     )
 
