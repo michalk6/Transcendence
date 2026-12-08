@@ -137,7 +137,7 @@ class MessageCreateSerializer(serializers.Serializer):
         required=False,
         write_only=True,
     )
-    content = serializers.CharField()
+    content = serializers.CharField(max_length=2000)
 
     def validate(self, attrs):
         user: User = cast(User, self.context["user"])
