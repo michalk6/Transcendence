@@ -104,6 +104,7 @@ export default function Register({ onNavigate, onAuthed }) {
             name="username"
             isInvalid={Boolean(errors.username)}
             autoComplete="username"
+            maxLength={150}
           />
           <Form.Control.Feedback type="invalid">{errors.username}</Form.Control.Feedback>
         </Form.Group>
@@ -116,6 +117,7 @@ export default function Register({ onNavigate, onAuthed }) {
             name="email"
             isInvalid={!!errors.email}
             autoComplete="email"
+            maxLength={254}
           />
           <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
         </Form.Group>

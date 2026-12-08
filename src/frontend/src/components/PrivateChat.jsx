@@ -123,7 +123,7 @@ export default function PrivateChat({ otherUserId, otherUsername, onBack, socket
             senderLabel = otherUsername
           }
           return (
-            <div key={message.id}>
+            <div key={message.id} className="text-break">
               <span className="accent-neon username-truncate">{senderLabel}</span>: {message.content}
             </div>
           )
@@ -131,7 +131,7 @@ export default function PrivateChat({ otherUserId, otherUsername, onBack, socket
       </div>
 
       <Form onSubmit={handleSend} className="d-flex gap-2">
-        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" />
+        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
         <Button type="submit">Send</Button>
       </Form>
     </div>

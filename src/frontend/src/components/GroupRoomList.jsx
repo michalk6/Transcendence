@@ -201,7 +201,7 @@ export default function GroupRoomList({ username, onOpenRoom }) {
             />
           ))}
 
-          <Form.Control ref={nameRef} placeholder="Chat name (optional)" className="mt-2 mb-2" />
+          <Form.Control ref={nameRef} placeholder="Chat name (optional)" className="mt-2 mb-2" maxLength={100} />
 
           <Button type="submit" className="btn-register" size="sm">
             Create

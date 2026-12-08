@@ -62,7 +62,7 @@ export default function GeneralChat() {
         style={{ backgroundColor: '#000', border: '1px solid #333' }}
       >
         {messages.map((message, index) => (
-          <div key={index}>
+          <div key={index} className="text-break">
             <span className="username-truncate" style={{ color: getSenderColor(message.sender.id) }}>{message.sender.username}</span>: {message.content}
           </div>
         ))}
@@ -72,7 +72,7 @@ export default function GeneralChat() {
       {errorAlert}
 
       <Form onSubmit={handleSubmit} className="d-flex gap-2">
-        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" />
+        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
         <Button type="submit">Send</Button>
       </Form>
     </div>

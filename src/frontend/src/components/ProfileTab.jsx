@@ -97,6 +97,11 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       return
     }
 
+    if (file.size > 2 * 1024 * 1024) {
+      setError('File is too large. Max size: 2 MB.')
+      return
+    }
+
     const formData = new FormData()
     formData.append('avatar', file)
 
@@ -267,19 +272,19 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       <Form onSubmit={handleSaveProfile} className="mb-3">
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Username</Form.Label>
-          <Form.Control ref={usernameRef} defaultValue={user.username} />
+          <Form.Control ref={usernameRef} defaultValue={user.username} maxLength={150} />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Email</Form.Label>
-          <Form.Control ref={emailRef} defaultValue={user.email} />
+          <Form.Control ref={emailRef} defaultValue={user.email} maxLength={254} />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">First name</Form.Label>
-          <Form.Control ref={firstNameRef} defaultValue={user.first_name} />
+          <Form.Control ref={firstNameRef} defaultValue={user.first_name} maxLength={150} />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Last name</Form.Label>
-          <Form.Control ref={lastNameRef} defaultValue={user.last_name} />
+          <Form.Control ref={lastNameRef} defaultValue={user.last_name} maxLength={150} />
         </Form.Group>
         <Button type="submit" size="sm" className="btn-register">
           Save
