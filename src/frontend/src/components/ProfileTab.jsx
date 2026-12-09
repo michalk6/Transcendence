@@ -299,15 +299,15 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       <Form onSubmit={handleChangePassword} className="mb-3">
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Current password</Form.Label>
-          <Form.Control ref={currentPasswordRef} type="password" />
+          <Form.Control ref={currentPasswordRef} type="password" autoComplete="current-password" />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">New password</Form.Label>
-          <Form.Control ref={newPasswordRef} type="password" />
+          <Form.Control ref={newPasswordRef} type="password" autoComplete="new-password" />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Repeat new password</Form.Label>
-          <Form.Control ref={repeatPasswordRef} type="password" />
+          <Form.Control ref={repeatPasswordRef} type="password" autoComplete="new-password" />
         </Form.Group>
         <Button type="submit" size="sm" className="btn-register">
           Change password
