@@ -116,7 +116,7 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
 
     socket.onopen = () => {
       setError('')
-      if (!spectator && mySymbol === 'O' && reconnectKey === 0) {
+      if (!spectator && mySymbol === 'O') {
         socket.send(JSON.stringify({ action: 'join' }))
       }
     }
