@@ -200,6 +200,9 @@ SIMPLE_JWT = {
     'AUTH_COOKIE_SAMESITE': 'Lax',
 }
 
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_AGE = int(SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].total_seconds())
+
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Transcendence API',
     'DESCRIPTION': 'REST API for the Transcendence web application.',
