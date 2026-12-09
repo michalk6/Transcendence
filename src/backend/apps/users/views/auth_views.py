@@ -11,12 +11,15 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from django.conf import settings
 from apps.users.schemas import logout_all_docs, register_doc, login_doc, token_refresh_doc, logout_doc
+from django.db import IntegrityError
+from django.core.exceptions import ObjectDoesNotExist
 
 
 @register_doc
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -70,6 +73,12 @@ class CookieTokenRefreshView(TokenRefreshView):
             serializer.is_valid(raise_exception=True)
         except TokenError as e:
             raise InvalidToken(e.args[0]) from e
+        except (IntegrityError, ObjectDoesNotExist):
+            response = Response(
+                {"detail": "Session is no longer valid."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return delete_auth_cookies(response)
 
         response = Response(serializer.validated_data, status=status.HTTP_200_OK)
 
@@ -98,6 +107,12 @@ class CookieTokenBlacklistView(TokenBlacklistView):
             serializer.is_valid(raise_exception=True)
         except TokenError as e:
             raise InvalidToken(e.args[0]) from e
+        except (IntegrityError, ObjectDoesNotExist):
+            response = Response(
+                {"detail": "Session is no longer valid."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return delete_auth_cookies(response)
         response = Response(serializer.validated_data, status=status.HTTP_200_OK)
 
         response = delete_auth_cookies(response)
