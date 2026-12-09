@@ -8,7 +8,7 @@ import GeneralChat from './GeneralChat'
 import GroupRoomList from './GroupRoomList'
 import PrivateChat from './PrivateChat'
 import GroupChat from './GroupChat'
-import { refreshAccessToken } from '../api'
+import { apiFetch } from '../api'
 
 export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated }) {
   const [reloadKey, setReloadKey] = useState(0)
@@ -64,18 +64,18 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
       if (closedByUs || event.code === 1000) {
         return
       }
-      if (event.code === 4401) {
-        refreshAccessToken().then((response) => {
-          if (response.ok) {
-            setReconnectKey((key) => key + 1)
-          }
-        })
-        return
-      }
       if (event.code >= 4000) {
         return
       }
-      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+      retryTimer = setTimeout(async () => {
+        try {
+          await apiFetch('/api/users/me/')
+        } catch {
+        }
+        if (!closedByUs) {
+          setReconnectKey((key) => key + 1)
+        }
+      }, 2000)
     }
 
     return () => {

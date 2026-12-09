@@ -3,7 +3,7 @@ import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 import { getSenderColor } from '../senderColor'
-import { refreshAccessToken } from '../api'
+import { apiFetch } from '../api'
 
 export default function GeneralChat() {
   const [messages, setMessages] = useState([])
@@ -40,19 +40,19 @@ export default function GeneralChat() {
       if (closedByUs || event.code === 1000) {
         return
       }
-      if (event.code === 4401) {
-        refreshAccessToken().then((response) => {
-          if (response.ok) {
-            setReconnectKey((key) => key + 1)
-          }
-        })
-        return
-      }
       if (event.code >= 4000) {
         return
       }
       setError('Connection lost, reconnecting…')
-      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+      retryTimer = setTimeout(async () => {
+        try {
+          await apiFetch('/api/users/me/')
+        } catch {
+        }
+        if (!closedByUs) {
+          setReconnectKey((key) => key + 1)
+        }
+      }, 2000)
     }
 
     return () => {
