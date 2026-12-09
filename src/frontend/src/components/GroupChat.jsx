@@ -59,6 +59,12 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
   }, [roomId])
 
   useEffect(() => {
+    if (socket) {
+      fetchMessages()
+    }
+  }, [socket])
+
+  useEffect(() => {
     if (lastMessage && lastMessage.chat_room === roomId) {
       setMessages((prev) => [...prev, lastMessage])
     }
@@ -107,10 +113,12 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
       page: pageNumber,
     })
     const response = await apiFetch('/api/users/profile/' + username + '/friends/?' + params)
+    
     if (!response.ok) {
       setError('Could not load friends.')
       return
     }
+
     const data = await response.json()
     setFriends(data.results)
     setFriendsCount(data.count)

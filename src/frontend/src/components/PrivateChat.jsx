@@ -47,6 +47,12 @@ export default function PrivateChat({ otherUserId, otherUsername, onBack, socket
   }, [otherUserId])
 
   useEffect(() => {
+    if (socket) {
+      fetchRoom()
+    }
+  }, [socket])
+
+  useEffect(() => {
     if (!lastMessage) {
       return
     }

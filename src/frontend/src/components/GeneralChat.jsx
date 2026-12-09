@@ -3,6 +3,7 @@ import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 import { getSenderColor } from '../senderColor'
+import { refreshAccessToken } from '../api'
 
 export default function GeneralChat() {
   const [messages, setMessages] = useState([])
@@ -10,11 +11,16 @@ export default function GeneralChat() {
   const socketRef = useRef(null)
   const inputRef = useRef(null)
   const messagesEndRef = useRef(null)
+  const [reconnectKey, setReconnectKey] = useState(0)
 
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const socket = new WebSocket(protocol + '//' + window.location.host + '/ws/chat/general/')
     socketRef.current = socket
+
+    socket.onopen = () => {
+      setError('')
+    }
 
     socket.onmessage = (event) => {
       const data = JSON.parse(event.data)
@@ -27,10 +33,34 @@ export default function GeneralChat() {
       }
     }
 
+    let closedByUs = false
+    let retryTimer = null
+
+    socket.onclose = (event) => {
+      if (closedByUs || event.code === 1000) {
+        return
+      }
+      if (event.code === 4401) {
+        refreshAccessToken().then((response) => {
+          if (response.ok) {
+            setReconnectKey((key) => key + 1)
+          }
+        })
+        return
+      }
+      if (event.code >= 4000) {
+        return
+      }
+      setError('Connection lost, reconnecting…')
+      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+    }
+
     return () => {
+      closedByUs = true
+      clearTimeout(retryTimer)
       socket.close()
     }
-  }, [])
+  }, [reconnectKey])
 
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -43,6 +73,11 @@ export default function GeneralChat() {
     const content = inputRef.current.value
 
     if (content.trim() === '') {
+      return
+    }
+
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) {
+      setError('Connection lost, reconnecting…')
       return
     }
 

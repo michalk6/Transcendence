@@ -17,6 +17,7 @@ export default function GameLobby({ userId, onSelectMatch }) {
   const [error, setError] = useState('')
   const [profileUsername, setProfileUsername] = useState(null)
   const socketRef = useRef(null)
+  const [reconnectKey, setReconnectKey] = useState(0)
 
   const totalMatchesPages = Math.ceil(matchesCount / MATCHES_PAGE_SIZE)
 
@@ -61,10 +62,22 @@ export default function GameLobby({ userId, onSelectMatch }) {
       }
     }
 
+    let closedByUs = false
+    let retryTimer = null
+
+    socket.onclose = (event) => {
+      if (closedByUs || event.code === 1000 || event.code >= 4000) {
+        return
+      }
+      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+    }
+
     return () => {
+      closedByUs = true
+      clearTimeout(retryTimer)
       socket.close()
     }
-  }, [])
+  }, [reconnectKey])
 
   async function handleCreateMatch() {
     setError('')

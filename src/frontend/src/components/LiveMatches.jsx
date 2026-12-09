@@ -14,6 +14,7 @@ export default function LiveMatches({ userId, onWatch, onResume }) {
   const [matchesCount, setMatchesCount] = useState(0)
   const [error, setError] = useState('')
   const [profileUsername, setProfileUsername] = useState(null)
+  const [reconnectKey, setReconnectKey] = useState(0)
 
   const totalMatchesPages = Math.ceil(matchesCount / MATCHES_PAGE_SIZE)
 
@@ -48,10 +49,22 @@ export default function LiveMatches({ userId, onWatch, onResume }) {
       }
     }
 
+    let closedByUs = false
+    let retryTimer = null
+
+    socket.onclose = (event) => {
+      if (closedByUs || event.code === 1000 || event.code >= 4000) {
+        return
+      }
+      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+    }
+
     return () => {
+      closedByUs = true
+      clearTimeout(retryTimer)
       socket.close()
     }
-  }, [])
+  }, [reconnectKey])
 
   function renderPlayer(username) {
     return (
