@@ -22,11 +22,11 @@ export default function TermsOfService({ onNavigate, user }) {
         </Button>
 
         <h1 className="mb-1">Terms of Service</h1>
-        <p className="text-body-secondary mb-4">Last updated November 2026</p>
+        <p className="text-body-secondary mb-4">Last updated December 2026</p>
 
         <p>
           ULTIMATE.TTT allows registered users to play real-time Ultimate Tic-Tac-Toe
-          matches, exchange messages with friends, and maintain a personal profile. These
+          matches, exchange messages with other players, and maintain a personal profile. These
           Terms describe what you can expect from the service and what is expected of you
           while using it.
         </p>
@@ -45,7 +45,7 @@ export default function TermsOfService({ onNavigate, user }) {
         <ul>
           <li>Use bots, scripts, or any automated tool to play matches on your behalf.</li>
           <li>Harass, threaten, or abuse other players in chat or elsewhere in the app.</li>
-          <li>Create multiple accounts to circumvent match limits or manipulate results.</li>
+          <li>Create multiple accounts to get around blocks or manipulate results and the ranking.</li>
           <li>Interfere with, overload, or attempt unauthorized access to the service.</li>
         </ul>
 
@@ -53,9 +53,9 @@ export default function TermsOfService({ onNavigate, user }) {
         <p>
           You retain ownership of any chat messages you send and any avatar image you
           upload. By submitting this content through the app, you grant us permission to
-          store it and display it to the users it was intended for, such as the other
-          participants in a given conversation, or your friends and opponents viewing
-          your profile.
+          store it and display it. Chat messages are shown to the participants of the
+          conversation, including members added to a group chat later. Your avatar is
+          shown publicly on your profile, where anyone can see it.
         </p>
 
         <h2 className="fs-5 mt-4">4. Suspension and Account Removal</h2>
