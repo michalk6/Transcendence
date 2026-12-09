@@ -198,6 +198,10 @@ SIMPLE_JWT = {
     'AUTH_COOKIE_PATH': '/',
     'AUTH_COOKIE_DOMAIN': None,
     'AUTH_COOKIE_SAMESITE': 'Lax',
+
+    # token stores a hash of the user's password, so after a database reset an old token
+    # cannot log in as a new user who got the same id
+    'CHECK_REVOKE_TOKEN': True,
 }
 
 CSRF_COOKIE_SECURE = not DEBUG
