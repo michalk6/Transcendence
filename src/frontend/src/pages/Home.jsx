@@ -62,12 +62,22 @@ export default function Home({ onNavigate, user, onLogout, onUserUpdated }) {
           <Col lg={6}>
             <Card bg="body-tertiary" className="h-100">
               <Card.Body className="d-flex flex-column align-items-center justify-content-center text-center">
-                <Button
-                  className="btn-register px-5 py-3 fs-4"
-                  onClick={() => onNavigate?.('game')}
-                >
-                  Play
-                </Button>
+                {user ? (
+                  <Button
+                    className="btn-register px-5 py-3 fs-4"
+                    onClick={() => onNavigate?.('game')}
+                  >
+                    Play
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    className="px-5 py-3 fs-4"
+                    onClick={() => onNavigate?.('login')}
+                  >
+                    Sign in to play
+                  </Button>
+                )}
                 <Button
                   variant="outline-secondary"
                   className="mt-3"
