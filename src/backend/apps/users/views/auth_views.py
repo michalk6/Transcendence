@@ -64,17 +64,22 @@ class CookieTokenRefreshView(TokenRefreshView):
             settings.SIMPLE_JWT.get("AUTH_COOKIE_REFRESH", "refresh_token")
         )
         if not refresh_token:
-            return Response(
+            response = Response(
                 {"detail": "Refresh token cookie is missing."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
+            return delete_auth_cookies(response)
 
         serializer = self.get_serializer(data={"refresh": refresh_token})
 
         try:
             serializer.is_valid(raise_exception=True)
         except TokenError as e:
-            raise InvalidToken(e.args[0]) from e
+            response = Response(
+                {"detail": str(e.args[0]), "code": InvalidToken.default_code},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return delete_auth_cookies(response)
         except (IntegrityError, ObjectDoesNotExist):
             response = Response(
                 {"detail": "Session is no longer valid."},
@@ -98,17 +103,22 @@ class CookieTokenBlacklistView(TokenBlacklistView):
             settings.SIMPLE_JWT.get("AUTH_COOKIE_REFRESH", "refresh_token")
         )
         if not refresh_token:
-            return Response(
+            response = Response(
                 {"detail": "Refresh token cookie is missing."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
+            return delete_auth_cookies(response)
 
         serializer = self.get_serializer(data={"refresh": refresh_token})
 
         try:
             serializer.is_valid(raise_exception=True)
         except TokenError as e:
-            raise InvalidToken(e.args[0]) from e
+            response = Response(
+                {"detail": str(e.args[0]), "code": InvalidToken.default_code},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            return delete_auth_cookies(response)
         except (IntegrityError, ObjectDoesNotExist):
             response = Response(
                 {"detail": "Session is no longer valid."},
