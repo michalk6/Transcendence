@@ -4,9 +4,10 @@ from apps.games.tic_tac_toe.models import Match
 from channels.db import database_sync_to_async
 from apps.games.tic_tac_toe.services import GAME_LOBBY_GROUP, broadcast_matches_updated, get_turn_deadline, \
     perform_join, perform_make_move, read_match_state, abort_match, perform_forfeit, \
-    players_to_dict, get_players, find_player_sign, check_open_match
+    players_to_dict, get_players, find_player_sign, check_open_match, start_deadline_countdown
 from apps.games.tic_tac_toe.game import InvalidMove
 from redis.exceptions import LockError
+import asyncio
 
 User = get_user_model()
 
@@ -44,6 +45,10 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             "players": players_to_dict(match),
             "turn_deadline": await get_turn_deadline(match_id),
         })
+
+        deadline = await get_turn_deadline(match_id)
+        if deadline is not None:
+            asyncio.create_task(start_deadline_countdown(match_id, deadline))
 
     async def send_unauthorized(self):
         # frontend should refresh the token (REST) and open the websocket again

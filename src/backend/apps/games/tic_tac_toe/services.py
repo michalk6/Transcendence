@@ -51,34 +51,42 @@ async def delete_turn_deadline(match_id: int) -> None:
     )
 
 
-async def start_deadline_countdown(match_id: int, deadline):
-    await asyncio_lib.sleep(deadline - time.time())
+async def is_deadline_passed(match_id: int) -> bool:
+    deadline = await get_turn_deadline(match_id)
+    if deadline is None:
+        return False
+    return time.time() > deadline
 
+
+async def forfeit_current_player(match_id: int) -> None:
+    game = await read_match_state(match_id)
+    user = await get_current_player(game.current_player, match_id)
+    if not await set_forfeit_result(match_id, user):
+        return
+    await delete_match_state(match_id)
+    await delete_turn_deadline(match_id)
+    if channel_layer is not None:
+        await channel_layer.group_send(
+            f"match_{match_id}",
+            {"type": "user.forfeit", "user_id": user.pk},
+        )
+    await broadcast_matches_updated()
+
+
+async def finish_expired_turn(match_id: int) -> None:
     lock = async_redis_client.lock(
         match_lock_key(match_id),
         timeout=10,
         blocking_timeout=5,
     )
-
     async with lock:
-        current_deadline = await get_turn_deadline(match_id)
-        if current_deadline == deadline:
-            game = await read_match_state(match_id)
-            sign = game.current_player
-            user = await get_current_player(sign, match_id)
-            if not await set_forfeit_result(match_id, user):
-                return
-            await delete_match_state(match_id)
-            await delete_turn_deadline(match_id)
-            if channel_layer is not None:
-                await channel_layer.group_send(
-                    f"match_{match_id}",
-                    {
-                        "type": "user.forfeit",
-                        "user_id": user.pk,
-                    },
-                )
-            await broadcast_matches_updated()
+        if await is_deadline_passed(match_id):
+            await forfeit_current_player(match_id)
+
+
+async def start_deadline_countdown(match_id: int, deadline):
+    await asyncio_lib.sleep(deadline - time.time() + 1)
+    await finish_expired_turn(match_id)
 
 
 def match_key(match_id):
@@ -133,29 +141,11 @@ async def perform_make_move(
         if sign is None:
             return
 
-        game = await read_match_state(match_id)
-        deadline = await get_turn_deadline(match_id)
-
-        if (
-            game.current_player == sign
-            and deadline is not None and time.time() > deadline
-        ):
-            if not await set_forfeit_result(match_id, user):
-                return
-            await delete_match_state(match_id)
-            await delete_turn_deadline(match_id)
-
-            if channel_layer is not None:
-                await channel_layer.group_send(
-                    f"match_{match_id}",
-                    {
-                        "type": "user.forfeit",
-                        "user_id": user.pk,
-                    },
-                )
-                await broadcast_matches_updated()
-
+        if await is_deadline_passed(match_id):
+            await forfeit_current_player(match_id)
             return
+
+        game = await read_match_state(match_id)
 
         result = game.make_move(sign, target_board, target_cell)
 
