@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenBlacklistView
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
-from apps.users.serializers.auth_serializers import RegisterSerializer
+from apps.users.serializers.auth_serializers import RegisterSerializer, CookieTokenRefreshSerializer
 from apps.users.services.token_services import invalidate_all_refresh_tokens
 from apps.users.utils.cookie_utils import set_auth_cookies, delete_auth_cookies
 from django.utils.decorators import method_decorator
@@ -57,6 +57,8 @@ class CookieTokenObtainPairView(TokenObtainPairView):
 @token_refresh_doc
 @method_decorator(csrf_protect, name='dispatch')
 class CookieTokenRefreshView(TokenRefreshView):
+    serializer_class = CookieTokenRefreshSerializer
+
     def post(self, request, *args, **kwargs):
         refresh_token = request.COOKIES.get(
             settings.SIMPLE_JWT.get("AUTH_COOKIE_REFRESH", "refresh_token")
