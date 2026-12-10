@@ -10,7 +10,10 @@ if TYPE_CHECKING:
 
 
 class User(AbstractUser):
-    email = models.EmailField(unique=True)
+    email = models.EmailField(
+        unique=True,
+        error_messages={"unique": "A user with that email already exists."},
+    )
 
     friends = models.ManyToManyField(
         to="self",
