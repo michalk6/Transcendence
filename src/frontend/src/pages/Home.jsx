@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Alert from 'react-bootstrap/Alert'
 import Container from 'react-bootstrap/Container'
 import Row from 'react-bootstrap/Row'
 import Col from 'react-bootstrap/Col'
@@ -12,7 +13,7 @@ import UserProfile from '../components/UserProfile'
 import GameRules from '../components/GameRules'
 import { fetchTopPlayers } from '../ranking'
 
-export default function Home({ onNavigate, user, onLogout, onUserUpdated }) {
+export default function Home({ onNavigate, user, onLogout, onUserUpdated, notice, onCloseNotice }) {
   const [panelOpen, setPanelOpen] = useState(false)
   const [topPlayers, setTopPlayers] = useState(null)
   const [profileUsername, setProfileUsername] = useState(null)
@@ -41,6 +42,11 @@ export default function Home({ onNavigate, user, onLogout, onUserUpdated }) {
       />
 
       <Container fluid className="py-4">
+        {notice && (
+          <Alert variant="success" className="text-center" dismissible onClose={onCloseNotice}>
+            {notice}
+          </Alert>
+        )}
         <Row className="g-4">
           <Col lg={3}>
             <Card bg="body-tertiary" className="h-100">
