@@ -12,6 +12,7 @@ from apps.users.serializers.user_serializers import (
     PublicUserSerializer,
 )
 from apps.users.services.token_services import reset_refresh_tokens
+from apps.users.utils.cookie_utils import set_auth_cookies
 from apps.users.pagination import UserListPagination
 from apps.users.queries import (
     annotate_friendship_status,
@@ -151,7 +152,7 @@ class PasswordChangeView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         refresh_token = reset_refresh_tokens(request.user)
-        return Response(
+        response = Response(
             {
                 "message": "Password changed successfully",
                 "refresh": str(refresh_token),
@@ -159,3 +160,4 @@ class PasswordChangeView(generics.GenericAPIView):
             },
             status=status.HTTP_200_OK,
         )
+        return set_auth_cookies(request, response)
