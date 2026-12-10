@@ -4,6 +4,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.utils import get_md5_hash_password
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from typing import TYPE_CHECKING
 
 
@@ -35,12 +36,30 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def create(self, validated_data) -> User:
-        new_user = User.objects.create_user(
-            username=validated_data['username'],
-            email=validated_data['email'],
-            password=validated_data['password'],
-        )
-        return new_user
+        try:
+            with transaction.atomic():
+                return User.objects.create_user(
+                    username=validated_data["username"],
+                    email=validated_data["email"],
+                    password=validated_data["password"],
+                )
+        except IntegrityError as err:
+            constraint = getattr(
+                getattr(err.__cause__, "diag", None), "constraint_name", None
+            )
+            if constraint == "users_user_username_key":
+                raise serializers.ValidationError(
+                    {"username": ["A user with that username already exists."]},
+                    code="unique",
+                ) from err
+
+            if constraint == "users_user_email_key":
+                raise serializers.ValidationError(
+                    {"email": ["A user with this email already exists."]},
+                    code="unique",
+                ) from err
+
+            raise
 
 
 class CookieTokenRefreshSerializer(TokenRefreshSerializer):
