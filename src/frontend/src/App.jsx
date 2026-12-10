@@ -11,11 +11,14 @@ import NotFound from './pages/NotFound'
 import { getCsrfToken } from './csrf'
 import { apiFetch, setOnAuthExpired } from './api'
 
+const SESSION_ENDED_NOTICE = 'Your session has ended. Please sign in again.'
+
 export function App() {
   const routerNavigate = useNavigate()
 
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
+  const [notice, setNotice] = useState(null)
   const userRef = useRef(null)
 
   useEffect(() => {
@@ -27,8 +30,9 @@ export function App() {
       if (!userRef.current) {
         return
       }
+      setNotice(SESSION_ENDED_NOTICE)
       setUser(null)
-      routerNavigate('/login')
+      routerNavigate('/')
     })
   }, [routerNavigate])
 
@@ -43,6 +47,8 @@ export function App() {
       if (response.ok) {
         const data = await response.json()
         setUser(data)
+      } else {
+        setNotice(SESSION_ENDED_NOTICE)
       }
       setCheckingSession(false)
     }
@@ -54,11 +60,13 @@ export function App() {
       method: 'POST',
       headers: { 'X-CSRFToken': getCsrfToken() },
     })
+    setNotice('You have been logged out.')
     setUser(null)
     routerNavigate('/')
   }
 
   function navigate(view) {
+    setNotice(null)
     if (view === 'home') {
       routerNavigate('/')
     } else {
@@ -67,6 +75,7 @@ export function App() {
   }
 
   function goHome(nextUser) {
+    setNotice(null)
     if (nextUser) {
       setUser(nextUser)
     }
@@ -86,7 +95,8 @@ export function App() {
     <Routes>
       <Route
         path="/"
-        element={<Home onNavigate={navigate} user={user} onLogout={handleLogout} onUserUpdated={setUser} />}
+        element={<Home onNavigate={navigate} user={user} onLogout={handleLogout} onUserUpdated={setUser}
+                notice={notice} onCloseNotice={() => setNotice(null)} />}
       />
       <Route
         path="/login"

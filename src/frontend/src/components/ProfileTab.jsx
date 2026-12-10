@@ -177,8 +177,10 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       return
     }
 
-    setMessage('Password changed. You have been logged out, please sign in again.')
-    setTimeout(onLogout, 3000)
+    currentPasswordRef.current.value = ''
+    newPasswordRef.current.value = ''
+    repeatPasswordRef.current.value = ''
+    setMessage('Password changed. You have been logged out on other devices.')
   }
 
   async function handleDeleteAvatar() {
