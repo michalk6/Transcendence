@@ -55,7 +55,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
             if constraint == "users_user_email_key":
                 raise serializers.ValidationError(
-                    {"email": ["A user with this email already exists."]},
+                    {"email": ["A user with that email already exists."]},
                     code="unique",
                 ) from err
 
