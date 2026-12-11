@@ -3,7 +3,7 @@ import Form from 'react-bootstrap/Form'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 import { getSenderColor } from '../senderColor'
-import { apiFetch } from '../api'
+import { apiFetch, ensureFreshAccessToken } from '../api'
 
 export default function GeneralChat() {
   const [messages, setMessages] = useState([])
@@ -14,51 +14,59 @@ export default function GeneralChat() {
   const [reconnectKey, setReconnectKey] = useState(0)
 
   useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const socket = new WebSocket(protocol + '//' + window.location.host + '/ws/chat/general/')
-    socketRef.current = socket
-
-    socket.onopen = () => {
-      setError('')
-    }
-
-    socket.onmessage = (event) => {
-      const data = JSON.parse(event.data)
-      if (data.type === 'general_message_list') {
-        setMessages(data.message_list)
-      } else if (data.type === 'general_message') {
-        setMessages((prev) => [...prev, data.message])
-      } else if (data.type === 'error') {
-        setError(data.detail)
-      }
-    }
-
+    let socket = null
     let closedByUs = false
     let retryTimer = null
 
-    socket.onclose = (event) => {
-      if (closedByUs || event.code === 1000) {
+    ensureFreshAccessToken().then((sessionAlive) => {
+      if (!sessionAlive || closedByUs) {
         return
       }
-      if (event.code >= 4000) {
-        return
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(protocol + '//' + window.location.host + '/ws/chat/general/')
+      socketRef.current = socket
+
+      socket.onopen = () => {
+        setError('')
       }
-      setError('Connection lost, reconnecting…')
-      retryTimer = setTimeout(async () => {
-        try {
-          await apiFetch('/api/users/me/')
-        } catch {
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data)
+        if (data.type === 'general_message_list') {
+          setMessages(data.message_list)
+        } else if (data.type === 'general_message') {
+          setMessages((prev) => [...prev, data.message])
+        } else if (data.type === 'error') {
+          setError(data.detail)
         }
-        if (!closedByUs) {
-          setReconnectKey((key) => key + 1)
+      }
+
+      socket.onclose = (event) => {
+        if (closedByUs || event.code === 1000) {
+          return
         }
-      }, 2000)
-    }
+        if (event.code >= 4000) {
+          return
+        }
+        setError('Connection lost, reconnecting…')
+        retryTimer = setTimeout(async () => {
+          try {
+            await apiFetch('/api/users/me/')
+          } catch {
+          }
+          if (!closedByUs) {
+            setReconnectKey((key) => key + 1)
+          }
+        }, 2000)
+      }
+    })
 
     return () => {
       closedByUs = true
       clearTimeout(retryTimer)
-      socket.close()
+      if (socket) {
+        socket.close()
+      }
     }
   }, [reconnectKey])
 
