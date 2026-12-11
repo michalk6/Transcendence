@@ -25,7 +25,41 @@ export function refreshAccessToken() {
   return refreshPromise
 }
 
+const REFRESH_MARGIN_SECONDS = 30
+
+function accessTokenExpiresSoon() {
+  const match = document.cookie.match(/(?:^|;\s*)access_expires=(\d+)/)
+  if (!match) {
+    return false
+  }
+  return Number(match[1]) - Date.now() / 1000 < REFRESH_MARGIN_SECONDS
+}
+
+export async function ensureFreshAccessToken() {
+  if (!accessTokenExpiresSoon()) {
+    return true
+  }
+  let refreshResponse
+  try {
+    refreshResponse = await refreshAccessToken()
+  } catch {
+    // intended: the server did not answer, we do not know if the session is gone, so do not log out yet
+    return true
+  }
+
+  if (refreshResponse.status === 401) {
+    triggerAuthExpired()
+    return false
+  }
+  return true
+}
+
 export async function apiFetch(url, options) {
+  const sessionAlive = await ensureFreshAccessToken()
+  if (!sessionAlive) {
+    return fetch(url, options)
+  }
+
   const response = await fetch(url, options)
   if (response.status !== 401) {
     return response
