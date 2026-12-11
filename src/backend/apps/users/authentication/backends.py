@@ -10,7 +10,7 @@ class EmailBackend(ModelBackend):
             return None
 
         try:
-            user = User.objects.get(email=username)
+            user = User.objects.get(email=username.strip().lower())
         except (User.DoesNotExist, User.MultipleObjectsReturned):
             # Run the default password hasher once to reduce the timing
             # difference between an existing and a nonexistent user (#20760).
