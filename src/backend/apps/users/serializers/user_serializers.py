@@ -18,6 +18,14 @@ class PrivateUserSerializer(serializers.ModelSerializer):
             "last_name",
         ]
 
+    def validate_email(self, value):
+        email = value.strip().lower()
+        others = User.objects.exclude(pk=self.instance.pk)
+
+        if others.filter(email=email).exists():
+            raise serializers.ValidationError("A user with that email already exists.")
+        return email
+
 
 class PublicUserSerializer(serializers.ModelSerializer):
     friendship_status = serializers.CharField(
