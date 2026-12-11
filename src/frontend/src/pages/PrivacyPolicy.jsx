@@ -41,8 +41,10 @@ export default function PrivacyPolicy({ onNavigate, user }) {
         <p>
           Playing and chatting generates further data tied to your account, including
           your friend connections and pending requests, the users you have blocked, the
-          messages you exchange in private and group chats, and your match history,
-          meaning your opponents and the result of each match. The moves of a game are
+          messages you exchange in private and group chats, the messages you send in the
+          General Chat, and your match history, meaning your opponents and the result of
+          each match. Only the last 100 messages of the General Chat are kept, older ones
+          are deleted. The moves of a game are
           kept only while it is being played and are deleted once it ends. While you
           have the app open, we also keep track of whether you are currently online.
         </p>
@@ -62,9 +64,11 @@ export default function PrivacyPolicy({ onNavigate, user }) {
           Your username, first and last name, avatar, friend list, and number of wins
           in the ranking are public and can be viewed by anyone, even without an
           account. Your email address is never shown to other users. Signed-in users
-          can see whether you are currently online. Chat messages are visible only to
-          the participants of that conversation. In a group chat this includes members
-          added later, who can see the earlier messages too. The project maintainers can
+          can see whether you are currently online. Messages in private and group chats
+          are visible only to the participants of that conversation. In a group chat
+          this includes members added later, who can see the earlier messages too.
+          Messages in the General Chat are visible to all signed-in users. The project
+          maintainers can
           access the database. We do not sell or share your data with any third party.
         </p>
 
