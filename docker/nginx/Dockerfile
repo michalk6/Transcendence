@@ -12,22 +12,11 @@ RUN npm run build
 
 
 # stage 2: nginx with the built app inside
-FROM nginx:alpine
+FROM owasp/modsecurity-crs:4.31.0-nginx-alpine-202612100312
 
-RUN apk add --no-cache openssl
+COPY docker/nginx/nginx.conf /etc/nginx/templates/conf.d/default.conf.template
 
-# self-signed TLS certificate (browser will warn, it is ok for local use)
-RUN mkdir -p /etc/nginx/ssl \
-    && openssl req -x509 -nodes -days 365 \
-    -newkey rsa:2048 \
-    -keyout /etc/nginx/ssl/transcendence.key \
-    -out /etc/nginx/ssl/transcendence.crt \
-    -subj "/C=PL/ST=Mazowieckie/L=Warsaw/O=42/OU=Transcendence/CN=localhost" \
-    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
-
-COPY docker/nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx/modsecurity/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf /etc/modsecurity.d/owasp-crs/rules/
 
 # only the result of the build, no node and no sources
 COPY --from=build /app/dist /usr/share/nginx/html
-
-EXPOSE 443

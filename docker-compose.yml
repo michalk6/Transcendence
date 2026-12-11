@@ -51,7 +51,12 @@ services:
         container_name: nginx
         image: transcendence-nginx
         ports:
-            - "${HTTPS_PORT}:443"
+            - "${HTTPS_PORT}:8443"
+        environment:
+            - MODSEC_RULE_ENGINE=${MODSEC_RULE_ENGINE:-On}
+            - BLOCKING_PARANOIA=2
+            - DETECTION_PARANOIA=3
+            - ALLOWED_METHODS=GET HEAD POST PUT PATCH DELETE OPTIONS
         volumes:
             - static_data:/var/www/static:ro
         networks:
