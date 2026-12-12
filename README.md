@@ -38,7 +38,7 @@ No Node.js or Python is needed on the host, because the frontend is built and th
 
 ### Configuration
 
-Copy the example environment file and fill in the secrets.
+Copy the example environment file and fill in **every empty value that is not marked optional**. The table below says what each variable is for.
 
 ```bash
 cp .env.example .env
@@ -71,14 +71,14 @@ Edit `.env`. A complete file for the school computers can look like this:
 ```bash
 HTTPS_PORT=8443
 
-SECRET_KEY=change-me-to-a-long-random-string
+SECRET_KEY=
 DEBUG=False
 ALLOWED_HOSTS=localhost,127.0.0.1
 CSRF_TRUSTED_ORIGINS=https://localhost:8443
 
 POSTGRES_DB=transcendence
 POSTGRES_USER=transcendence
-POSTGRES_PASSWORD=change-me
+POSTGRES_PASSWORD=
 DB_HOST=db
 DB_PORT=5432
 
@@ -87,10 +87,10 @@ REDIS_URL=redis://redis:6379/0
 # optional admin account for /admin/
 DJANGO_SUPERUSER_USERNAME=admin
 DJANGO_SUPERUSER_EMAIL=admin@example.com
-DJANGO_SUPERUSER_PASSWORD=change-me
+DJANGO_SUPERUSER_PASSWORD=
 ```
 
-Replace every `change-me` value with your own. A random `SECRET_KEY` can be generated with `openssl rand -hex 32`. The other values can stay as they are.
+Every value that is not marked optional must be filled in. The example above shows working values for everything except the secrets (`SECRET_KEY`, `POSTGRES_PASSWORD`, `DJANGO_SUPERUSER_PASSWORD`), which you choose yourself. A random `SECRET_KEY` can be generated with `openssl rand -hex 32`. `DB_HOST` must be `db` (the name of the database container). If `POSTGRES_DB` is left empty, Django silently falls back to a local SQLite file instead of PostgreSQL.
 
 `8443` is only an example. Rootless Docker (e.g. on the school computers) cannot open ports below 1024, so pick any free port from 1024 up and use the same port in `CSRF_TRUSTED_ORIGINS`. On a machine with regular Docker you can keep `443` and `https://localhost` instead.
 
