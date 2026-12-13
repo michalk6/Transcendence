@@ -3,7 +3,7 @@ import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
 import ConfirmModal from './ConfirmModal'
 import UserProfile from './UserProfile'
-import { refreshAccessToken, triggerAuthExpired } from '../api'
+import { refreshAccessToken, triggerAuthExpired, ensureFreshAccessToken } from '../api'
 
 const WIN_LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
@@ -108,76 +108,84 @@ export default function GameBoard({ matchId, mySymbol, userId, spectator, onBack
   }
 
   useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const socket = new WebSocket(
-      protocol + '//' + window.location.host + '/ws/games/tictactoe/' + matchId + '/'
-    )
-    socketRef.current = socket
-
-    socket.onopen = () => {
-      setError('')
-      if (!spectator && mySymbol === 'O') {
-        socket.send(JSON.stringify({ action: 'join' }))
-      }
-    }
-
-    socket.onmessage = (event) => {
-      const data = JSON.parse(event.data)
-      if (data.type === 'game_state') {
-        updatePlayers(data.players)
-        applyBoardState(data.board_state, data.turn_deadline)
-      } else if (data.type === 'move_result') {
-        applyBoardState(data.board_state, data.turn_deadline)
-        if (data.detail === 'winner_X' || data.detail === 'winner_O') {
-          setResultMessage(describeWin(data.detail.slice(-1)))
-        } else if (data.detail === 'draw') {
-          setResultMessage("It's a draw.")
-        }
-      } else if (data.type === 'player_joined') {
-        updatePlayers(data.players)
-        setCurrentPlayer(data.current_player)
-        setTurnDeadline(data.turn_deadline)
-      } else if (data.type === 'user_forfeit') {
-        setTurnDeadline(null)
-        setResultMessage(describeForfeit(data.user_id))
-      } else if (data.type === 'error') {
-        if (data.code === 'unauthorized') {
-          refreshAccessToken().then((refreshResponse) => {
-            if (refreshResponse.ok) {
-              setReconnectKey((key) => key + 1)
-            } else {
-              triggerAuthExpired()
-            }
-          })
-        } else {
-          setError(data.detail)
-        }
-      }
-    }
-
+    let socket = null
     let closedByUs = false
     let retryTimer = null
 
-    socket.onclose = (event) => {
-      if (closedByUs || event.code === 1000) {
+    ensureFreshAccessToken().then((sessionAlive) => {
+      if (!sessionAlive || closedByUs) {
         return
       }
-      if (event.code === 4404 || event.code === 4500) {
-        setTurnDeadline(null)
-        setResultMessage('This match is no longer available.')
-        return
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(
+        protocol + '//' + window.location.host + '/ws/games/tictactoe/' + matchId + '/'
+      )
+      socketRef.current = socket
+
+      socket.onopen = () => {
+        setError('')
+        if (!spectator && mySymbol === 'O') {
+          socket.send(JSON.stringify({ action: 'join' }))
+        }
       }
-      if (event.code >= 4000) {
-        return
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data)
+        if (data.type === 'game_state') {
+          updatePlayers(data.players)
+          applyBoardState(data.board_state, data.turn_deadline)
+        } else if (data.type === 'move_result') {
+          applyBoardState(data.board_state, data.turn_deadline)
+          if (data.detail === 'winner_X' || data.detail === 'winner_O') {
+            setResultMessage(describeWin(data.detail.slice(-1)))
+          } else if (data.detail === 'draw') {
+            setResultMessage("It's a draw.")
+          }
+        } else if (data.type === 'player_joined') {
+          updatePlayers(data.players)
+          setCurrentPlayer(data.current_player)
+          setTurnDeadline(data.turn_deadline)
+        } else if (data.type === 'user_forfeit') {
+          setTurnDeadline(null)
+          setResultMessage(describeForfeit(data.user_id))
+        } else if (data.type === 'error') {
+          if (data.code === 'unauthorized') {
+            refreshAccessToken().then((refreshResponse) => {
+              if (refreshResponse.ok) {
+                setReconnectKey((key) => key + 1)
+              } else {
+                triggerAuthExpired()
+              }
+            })
+          } else {
+            setError(data.detail)
+          }
+        }
       }
-      setError('Connection lost, reconnecting…')
-      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
-    }
+
+      socket.onclose = (event) => {
+        if (closedByUs || event.code === 1000) {
+          return
+        }
+        if (event.code === 4404 || event.code === 4500) {
+          setTurnDeadline(null)
+          setResultMessage('This match is no longer available.')
+          return
+        }
+        if (event.code >= 4000) {
+          return
+        }
+        setError('Connection lost, reconnecting…')
+        retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+      }
+    })
 
     return () => {
       closedByUs = true
       clearTimeout(retryTimer)
-      socket.close()
+      if (socket) {
+        socket.close()
+      }
     }
   }, [matchId, reconnectKey])
 
