@@ -1,10 +1,12 @@
 #!/bin/sh
 set -e
 
+. /run/secrets/backend/backend.env
+
 # create or update tables (db is already healthy thanks to depends_on)
 python manage.py migrate --noinput
 
-# create the admin account from .env if it does not exist yet
+# create the admin account if it does not exist yet
 if [ -n "$DJANGO_SUPERUSER_USERNAME" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; then
     python manage.py shell -c "
 import os
