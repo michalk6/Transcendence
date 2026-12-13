@@ -4,8 +4,9 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
 
 class SafeJsonWebsocketConsumer(AsyncJsonWebsocketConsumer):
-    async def decode_json(self, text_data):
+    async def receive(self, text_data=None, bytes_data=None, **kwargs):
         try:
-            return json.loads(text_data)
-        except ValueError:
-            return None
+            content = json.loads(text_data)
+        except (TypeError, ValueError):
+            content = None
+        await self.receive_json(content)
