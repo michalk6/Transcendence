@@ -112,6 +112,11 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
     })
 
     if (!response.ok) {
+      if (response.status === 404) {
+        setReceivedRequests((prev) => prev.filter((request) => request.id !== requestId))
+        setError('This friend request is no longer available.')
+        return
+      }
       const data = await response.json()
       setError(extractErrorMessage(data, 'Could not accept friend request.'))
       return
@@ -132,6 +137,11 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
     })
 
     if (!response.ok) {
+      if (response.status === 404) {
+        setReceivedRequests((prev) => prev.filter((request) => request.id !== requestId))
+        setError('This friend request is no longer available.')
+        return
+      }
       const data = await response.json()
       setError(extractErrorMessage(data, 'Could not reject friend request.'))
       return
@@ -151,6 +161,11 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
     })
 
     if (!response.ok) {
+      if (response.status === 404) {
+        setSentRequests((prev) => prev.filter((request) => request.id !== requestId))
+        setError('This friend request is no longer available.')
+        return
+      }
       setError('Could not cancel friend request.')
       return
     }
