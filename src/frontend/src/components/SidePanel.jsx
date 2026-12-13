@@ -21,6 +21,13 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
   const [onlineUserIds, setOnlineUserIds] = useState(new Set())
   const [reconnectKey, setReconnectKey] = useState(0)
   const bump = () => setReloadKey(reloadKey + 1)
+  const [viewKey, setViewKey] = useState(0)
+
+  useEffect(() => {
+    if (show) {
+      setViewKey((key) => key + 1)
+    }
+  }, [show])
 
   useEffect(() => {
     if (!user) {
@@ -118,6 +125,7 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
   } else if (user) {
     friendsContent = (
       <FriendsTab
+        key={viewKey}
         username={user.username}
         onChanged={bump}
         onMessage={handleMessage}
@@ -142,7 +150,7 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
     )
   } else if (user) {
     groupContent = (
-      <GroupRoomList username={user.username} onOpenRoom={handleOpenGroup} />
+      <GroupRoomList key={viewKey} username={user.username} onOpenRoom={handleOpenGroup} />
     )
   }
 
@@ -158,7 +166,13 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
         {!user ? (
           <p className="text-body-secondary">Sign in to see the panel.</p>
         ) : (
-          <Tab.Container activeKey={activeTab} onSelect={(key) => setActiveTab(key)}>
+          <Tab.Container
+            activeKey={activeTab}
+            onSelect={(key) => {
+              setActiveTab(key)
+              setViewKey((viewKey) => viewKey + 1)
+            }}
+          >
             <Nav
               variant="tabs"
               className="mb-3"
