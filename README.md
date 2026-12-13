@@ -179,7 +179,7 @@ erDiagram
     MESSAGE }o--|| CHAT_ROOM : "posted in"
 
     USER {
-        integer id PK
+        bigint id PK
         varchar username UK
         varchar email UK
         varchar password "salted hash"
@@ -188,42 +188,42 @@ erDiagram
         datetime date_joined
     }
     USER_FRIENDS {
-        integer id PK
-        integer from_user_id FK
-        integer to_user_id FK
+        bigint id PK
+        bigint from_user_id FK
+        bigint to_user_id FK
     }
     USER_BLOCKLIST {
-        integer id PK
-        integer from_user_id FK
-        integer to_user_id FK
+        bigint id PK
+        bigint from_user_id FK
+        bigint to_user_id FK
     }
     FRIEND_REQUEST {
-        integer id PK
-        integer sender_id FK
-        integer receiver_id FK
+        bigint id PK
+        bigint sender_id FK
+        bigint receiver_id FK
     }
     AVATAR {
-        integer id PK
-        integer user_id FK
+        bigint id PK
+        bigint user_id FK
         varchar file_name
         datetime updated_at
     }
     MATCH {
-        integer id PK
-        integer player_x_id FK
-        integer player_o_id FK
-        integer winner_id FK
+        bigint id PK
+        bigint player_x_id FK
+        bigint player_o_id FK
+        bigint winner_id FK
         varchar status
     }
     CHAT_ROOM_MEMBERS {
-        integer id PK
+        bigint id PK
         uuid chatroom_id FK
-        integer user_id FK
+        bigint user_id FK
     }
     MESSAGE {
         uuid id PK
         uuid chat_room_id FK
-        integer sender_id FK
+        bigint sender_id FK
         text content
         datetime created_at
     }
@@ -243,7 +243,7 @@ erDiagram
 
 | Field | Type | Notes |
 |---|---|---|
-| id | integer | primary key |
+| id | bigint | primary key |
 | username | varchar(150) | unique |
 | email | varchar(254) | unique |
 | password | varchar(128) | salted PBKDF2 hash, never plain text |
@@ -254,8 +254,8 @@ erDiagram
 
 | Field | Type | Notes |
 |---|---|---|
-| from_user_id | integer | FK to User |
-| to_user_id | integer | FK to User |
+| from_user_id | bigint | FK to User |
+| to_user_id | bigint | FK to User |
 
 Friends is symmetrical (a row is stored for both directions), the blocklist is one-way (A blocking B does not mean B blocks A).
 
@@ -263,9 +263,9 @@ Friends is symmetrical (a row is stored for both directions), the blocklist is o
 
 | Field | Type | Notes |
 |---|---|---|
-| id | integer | primary key |
-| sender_id | integer | FK to User |
-| receiver_id | integer | FK to User |
+| id | bigint | primary key |
+| sender_id | bigint | FK to User |
+| receiver_id | bigint | FK to User |
 
 Unique per (sender, receiver), and sender ≠ receiver (database constraints).
 
@@ -273,8 +273,8 @@ Unique per (sender, receiver), and sender ≠ receiver (database constraints).
 
 | Field | Type | Notes |
 |---|---|---|
-| id | integer | primary key |
-| user_id | integer | FK to User, one-to-one |
+| id | bigint | primary key |
+| user_id | bigint | FK to User, one-to-one |
 | file_name | varchar(100) | PNG file in the `media_data` volume |
 | updated_at | datetime | |
 
@@ -296,7 +296,7 @@ Unique per (sender, receiver), and sender ≠ receiver (database constraints).
 |---|---|---|
 | id | uuid | primary key |
 | chat_room_id | uuid | FK to ChatRoom |
-| sender_id | integer | FK to User, nullable (kept if the account is deleted) |
+| sender_id | bigint | FK to User, nullable (kept if the account is deleted) |
 | content | text | |
 | created_at | datetime | indexed |
 
@@ -304,10 +304,10 @@ Unique per (sender, receiver), and sender ≠ receiver (database constraints).
 
 | Field | Type | Notes |
 |---|---|---|
-| id | integer | primary key |
-| player_x_id | integer | FK to User, creator of the match |
-| player_o_id | integer | FK to User, nullable until someone joins |
-| winner_id | integer | FK to User, nullable (draw / not finished) |
+| id | bigint | primary key |
+| player_x_id | bigint | FK to User, creator of the match |
+| player_o_id | bigint | FK to User, nullable until someone joins |
+| winner_id | bigint | FK to User, nullable (draw / not finished) |
 | status | varchar(20) | `waiting`, `in_progress`, `finished`, `aborted` |
 
 The live board of a running match is kept in Redis, only the final result is written to `Match`.
@@ -353,15 +353,15 @@ The live board of a running match is kept in Redis, only the final result is wri
 ### How each module was implemented
 
 1. **Frameworks** - React (Vite, React Router) on the frontend, Django + DRF on the backend. Chosen because the team wanted a mainstream, well-documented stack with built-in auth, ORM and admin.
-2. **Real-time (WebSockets)** - Django Channels on Daphne with a Redis channel layer. The sockets are `/ws/chat/` (private / group chat + presence), `/ws/chat/general/`, `/ws/games/tictactoe/lobby/` (list of open matches pushed to everyone), `/ws/games/tictactoe/<id>/` (match). Authentication reads the JWT cookie during the handshake; an expired token gets an `unauthorized` error, the client refreshes the cookie and reconnects. Presence uses a heartbeat and a TTL in Redis so closed tabs go offline.
-3. **User interaction** - chat (general, private and group, with private and group history stored in the database), public profiles, friends system (requests, list, remove) and blocklist; blocked users cannot start chats.
-4. **ORM** - every table is a Django model with migrations; queries such as mutual friends, friendship/block status and ranking use ORM annotations (`Exists`, `Count`) instead of raw SQL.
-5. **Standard user management** - profile update, avatar upload with a default avatar, friends with online status, profile page; passwords hashed and salted by Django (PBKDF2).
-6. **Web-based game** - Ultimate Tic-Tac-Toe. Rules, move validation and win / draw detection live on the server (`apps/games/tic_tac_toe/game.py`), the client only sends moves. Clear win / loss conditions and a rules page.
-7. **Remote players** - two players on two computers play through the same match socket. Each move is processed under a Redis lock to avoid race conditions; a 60-second turn deadline handles a player who disappears (timeout = forfeit); a player who leaves can come back to their running match from the lobby (`?mine=true`); the socket reconnects after a session refresh.
-8. **Spectator mode** - any user can open a match that is in progress and watch it live. The match WebSocket sends the current board to everyone who connects and broadcasts every move to the whole match group, so spectators get real-time updates without being able to move (only `player_x` and `player_o` can play).
+2. **Real-time (WebSockets)** - Django Channels on Daphne with a Redis channel layer. The sockets are `/ws/chat/` (private / group chat + presence), `/ws/chat/general/`, `/ws/games/tictactoe/lobby/` (list of open matches pushed to everyone), `/ws/games/tictactoe/<id>/` (match). Authentication reads the JWT cookie during the handshake; an expired token gets an `unauthorized` error, the client refreshes the cookie and reconnects. Presence uses a heartbeat and a TTL in Redis so closed tabs go offline. Chosen because moves, chat messages and online status must reach other players instantly, without asking the server again and again.
+3. **User interaction** - chat (general, private and group, with private and group history stored in the database), public profiles, friends system (requests, list, remove) and blocklist; blocked users cannot start chats. Chosen because a multiplayer game is more fun with friends: players can find each other, talk and come back to play again.
+4. **ORM** - every table is a Django model with migrations; queries such as mutual friends, friendship/block status and ranking use ORM annotations (`Exists`, `Count`) instead of raw SQL. Chosen because it comes with Django, keeps the schema in code with migrations and protects from SQL injection.
+5. **Standard user management** - profile update, avatar upload with a default avatar, friends with online status, profile page; passwords hashed and salted by Django (PBKDF2). Chosen because the ranking, friends and chat all need real accounts and profiles.
+6. **Web-based game** - Ultimate Tic-Tac-Toe. Rules, move validation and win / draw detection live on the server (`apps/games/tic_tac_toe/game.py`), the client only sends moves. Clear win / loss conditions and a rules page. Chosen because the rules are easy to learn, but the game needs much more strategy than classic tic-tac-toe.
+7. **Remote players** - two players on two computers play through the same match socket. Each move is processed under a Redis lock to avoid race conditions; a 60-second turn deadline handles a player who disappears (timeout = forfeit); a player who leaves can come back to their running match from the lobby (`?mine=true`); the socket reconnects after a session refresh. Chosen because players should play from their own computers, not share one keyboard.
+8. **Spectator mode** - any user can open a match that is in progress and watch it live. The match WebSocket sends the current board to everyone who connects and broadcasts every move to the whole match group, so spectators get real-time updates without being able to move (only `player_x` and `player_o` can play). Chosen because the match socket already sent every move to both players, so watching live was a natural extension and a good way to learn the game.
 9. **Advanced search** - the friends list on every public profile can be searched by name, filtered (all / mutual / not mutual friends), sorted (your friends first, name A-Z, name Z-A) and paginated. All options can be combined, and the work is done by the database through `GET /api/users/profile/<username>/friends/?search=&mutuality=&sort=&page=`, so only one page of results is sent to the browser. Chosen because friends lists are the main way to find people to play with.
-10. **WAF + Vault** - nginx runs ModSecurity v3 with the OWASP Core Rule Set 4.31 in blocking mode (paranoia level 2 for blocking, 3 for logging). Every request gets an anomaly score and is rejected with 403 when it looks like SQL injection, XSS, path traversal or another known attack. A blocked request gets a JSON answer, so the forms show a readable message instead of hanging. Only three narrow exceptions exist: password fields skip the rules (any characters allowed in a password), two paranoia level 2 rules are off for first / last name and group name (so names like "Ania <3" or "tic tac toe pros" are accepted, while XSS and command injection there are still blocked), and the rule against an IP address as host is off. nginx also adds security headers (HSTS, CSP for the React app, X-Frame-Options, nosniff, Referrer-Policy) and limits login / register to 10 requests per minute per IP (429 with a JSON message). Secrets live in HashiCorp Vault (server mode, encrypted file storage, own internal network that backend and nginx cannot reach, audit log). On every `make` a one-shot `vault-init` container unseals Vault and copies the secrets from `.env` (empty ones are generated), then `vault-agent` logs in with a read-only AppRole and writes them to RAM-only (tmpfs) files: PostgreSQL reads its password from a file and Django loads its secrets on start, so `docker inspect` shows no secret. `make vault-list / vault-get / vault-set` let the team read or change a secret without typing it on the command line.
+10. **WAF + Vault** - nginx runs ModSecurity v3 with the OWASP Core Rule Set 4.31 in blocking mode (paranoia level 2 for blocking, 3 for logging). Every request gets an anomaly score and is rejected with 403 when it looks like SQL injection, XSS, path traversal or another known attack. A blocked request gets a JSON answer, so the forms show a readable message instead of hanging. Only three narrow exceptions exist: password fields skip the rules (any characters allowed in a password), two paranoia level 2 rules are off for first / last name and group name (so names like "Ania <3" or "tic tac toe pros" are accepted, while XSS and command injection there are still blocked), and the rule against an IP address as host is off. nginx also adds security headers (HSTS, CSP for the React app, X-Frame-Options, nosniff, Referrer-Policy) and limits login / register to 10 requests per minute per IP (429 with a JSON message). Secrets live in HashiCorp Vault (server mode, encrypted file storage, own internal network that backend and nginx cannot reach, audit log). On every `make` a one-shot `vault-init` container unseals Vault and copies the secrets from `.env` (empty ones are generated), then `vault-agent` logs in with a read-only AppRole and writes them to RAM-only (tmpfs) files: PostgreSQL reads its password from a file and Django loads its secrets on start, so `docker inspect` shows no secret. `make vault-list / vault-get / vault-set` let the team read or change a secret without typing it on the command line. Chosen because the app stores accounts, passwords and private chats, so attacks should be stopped before they reach Django and the secrets should not lie in plain text.
 
 ## Individual Contributions
 
@@ -392,6 +392,8 @@ The live board of a running match is kept in Redis, only the final result is wri
 - User profile with avatar, details editing and password change.
 - Privacy Policy and Terms of Service pages.
 - Cybersecurity module - ModSecurity WAF with OWASP CRS, security headers and rate limit in nginx, HashiCorp Vault for secrets (vault-init, vault-agent, read-only AppRole, tmpfs secret files, `make vault-*` commands).
+- WebSocket reconnection after a lost connection.
+- "Sign in to play" button on the home page for logged-out visitors.
 - Challenges - Switching login from tokens saved in the browser to secure cookies. The app could no longer read the token itself, so it had to ask the server on startup whether the user is logged in, send a CSRF token with every change, and refresh the session automatically when it expires. Another challenge was making chat messages appear live. The first message of a new private chat creates the room on the server, so the app had to pick up the new room from that first reply.
 
 ### Piotr Ruszkiewicz (`pruszkie`)
@@ -399,6 +401,10 @@ The live board of a running match is kept in Redis, only the final result is wri
 - Avatar upload with validation and default avatar.
 - Backend improvements - sender username in chat messages, room type filter, friend list excluding chat members.
 - Game backend - player usernames and join rules, one open match per user, cancelling a waiting match, ranking endpoint.
+- Token safety - old access and refresh tokens are rejected when the user's password hash no longer matches.
+- Emails stored and compared in lowercase, so one address cannot create two accounts.
+- WebSocket consumers handle invalid, empty and binary messages without closing the connection.
+- HTTP to HTTPS redirect in nginx, admin account created from `.env`, pinned backend package versions.
 - Challenges - Making WebSockets work inside Docker. `REDIS_URL` was missing in `.env.example`, so Django tried to reach Redis on `127.0.0.1`, which inside a container means the container itself, and the connection failed. The fix was `REDIS_URL=redis://redis:6379/0`, where `redis` is the name of the Redis service in the Docker network, so containers can find each other by service name instead of by IP address.
 
 ## Resources
