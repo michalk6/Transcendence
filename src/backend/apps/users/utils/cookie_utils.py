@@ -2,6 +2,7 @@ from django.middleware.csrf import get_token
 from rest_framework.response import Response
 from rest_framework.request import Request
 from django.conf import settings
+import time
 
 
 def get_cookie_options(**additional) -> dict:
@@ -54,6 +55,15 @@ def set_auth_cookies(request: Request, response: Response) -> Response:
         **csrf_cookie_options,
     )
 
+    if access_token:
+        access_lifetime = settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds()
+        response.set_cookie(
+            key="access_expires",
+            value=str(int(time.time() + access_lifetime)),
+            max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()),
+            **csrf_cookie_options,
+        )
+
     return response
 
 
@@ -74,5 +84,7 @@ def delete_auth_cookies(response: Response) -> Response:
         key=settings.SIMPLE_JWT.get("AUTH_COOKIE_CSRF", "csrftoken"),
         **cookie_options,
     )
+
+    response.delete_cookie(key="access_expires", **cookie_options)
 
     return response

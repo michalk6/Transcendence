@@ -8,7 +8,7 @@ import GeneralChat from './GeneralChat'
 import GroupRoomList from './GroupRoomList'
 import PrivateChat from './PrivateChat'
 import GroupChat from './GroupChat'
-import { apiFetch } from '../api'
+import { apiFetch, ensureFreshAccessToken } from '../api'
 
 export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated }) {
   const [reloadKey, setReloadKey] = useState(0)
@@ -27,61 +27,69 @@ export default function SidePanel({ show, onHide, user, onLogout, onUserUpdated 
       return
     }
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const socket = new WebSocket(protocol + '//' + window.location.host + '/ws/chat/')
-
-    socket.onmessage = (event) => {
-      const data = JSON.parse(event.data)
-      if (data.type === 'message_created') {
-        setLastMessage(data.message)
-      } else if (data.type === 'error') {
-        setLastError(data.detail)
-      } else if (data.type === 'online_users') {
-        setOnlineUserIds(new Set(data.online_users.map((onlineUser) => onlineUser.id)))
-      } else if (data.type === 'user_status') {
-        setOnlineUserIds((prev) => {
-          const next = new Set(prev)
-          if (data.status === 'online') {
-            next.add(data.user_id)
-          } else {
-            next.delete(data.user_id)
-          }
-          return next
-        })
-      }
-    }
-
-    socket.onopen = () => {
-      setChatSocket(socket)
-      socket.send(JSON.stringify({ action: 'get_online_users' }))
-    }
-
+    let socket = null
     let closedByUs = false
     let retryTimer = null
 
-    socket.onclose = (event) => {
-      setChatSocket(null)
-      if (closedByUs || event.code === 1000) {
+    ensureFreshAccessToken().then((sessionAlive) => {
+      if (!sessionAlive || closedByUs) {
         return
       }
-      if (event.code >= 4000) {
-        return
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(protocol + '//' + window.location.host + '/ws/chat/')
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data)
+        if (data.type === 'message_created') {
+          setLastMessage(data.message)
+        } else if (data.type === 'error') {
+          setLastError(data.detail)
+        } else if (data.type === 'online_users') {
+          setOnlineUserIds(new Set(data.online_users.map((onlineUser) => onlineUser.id)))
+        } else if (data.type === 'user_status') {
+          setOnlineUserIds((prev) => {
+            const next = new Set(prev)
+            if (data.status === 'online') {
+              next.add(data.user_id)
+            } else {
+              next.delete(data.user_id)
+            }
+            return next
+          })
+        }
       }
-      retryTimer = setTimeout(async () => {
-        try {
-          await apiFetch('/api/users/me/')
-        } catch {
+
+      socket.onopen = () => {
+        setChatSocket(socket)
+        socket.send(JSON.stringify({ action: 'get_online_users' }))
+      }
+
+      socket.onclose = (event) => {
+        setChatSocket(null)
+        if (closedByUs || event.code === 1000) {
+          return
         }
-        if (!closedByUs) {
-          setReconnectKey((key) => key + 1)
+        if (event.code >= 4000) {
+          return
         }
-      }, 2000)
-    }
+        retryTimer = setTimeout(async () => {
+          try {
+            await apiFetch('/api/users/me/')
+          } catch {
+          }
+          if (!closedByUs) {
+            setReconnectKey((key) => key + 1)
+          }
+        }, 2000)
+      }
+    })
 
     return () => {
       closedByUs = true
       clearTimeout(retryTimer)
-      socket.close()
+      if (socket) {
+        socket.close()
+      }
       setChatSocket(null)
     }
   }, [user, reconnectKey])

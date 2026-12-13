@@ -1,4 +1,4 @@
-from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from apps.core.consumers import SafeJsonWebsocketConsumer
 from channels.db import database_sync_to_async
 from apps.chat.serializers import MessageCreateSerializer
 from rest_framework.exceptions import ValidationError
@@ -25,7 +25,7 @@ def user_group(user_pk):
     return f"user_{user_pk}"
 
 
-class ChatConsumer(AsyncJsonWebsocketConsumer):
+class ChatConsumer(SafeJsonWebsocketConsumer):
     async def connect(self) -> None:
         user = self.scope.get("user")
 
@@ -186,7 +186,7 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
         return serializer.data
 
 
-class GeneralChatConsumer(AsyncJsonWebsocketConsumer):
+class GeneralChatConsumer(SafeJsonWebsocketConsumer):
     GENERAL_CHAT_GROUP = "general_chat"
 
     async def connect(self) -> None:

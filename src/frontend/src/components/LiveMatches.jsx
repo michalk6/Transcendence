@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import ListGroup from 'react-bootstrap/ListGroup'
 import Button from 'react-bootstrap/Button'
 import Alert from 'react-bootstrap/Alert'
-import { apiFetch } from '../api'
+import { apiFetch, ensureFreshAccessToken } from '../api'
 import ListPagination from './ListPagination'
 import UserProfile from './UserProfile'
 
@@ -39,30 +39,38 @@ export default function LiveMatches({ userId, onWatch, onResume }) {
   useEffect(() => {
     fetchMatches(1)
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const socket = new WebSocket(protocol + '//' + window.location.host + '/ws/games/tictactoe/lobby/')
-
-    socket.onmessage = (event) => {
-      const data = JSON.parse(event.data)
-      if (data.type === 'matches_updated') {
-        fetchMatches(1)
-      }
-    }
-
+    let socket = null
     let closedByUs = false
     let retryTimer = null
 
-    socket.onclose = (event) => {
-      if (closedByUs || event.code === 1000 || event.code >= 4000) {
+    ensureFreshAccessToken().then((sessionAlive) => {
+      if (!sessionAlive || closedByUs) {
         return
       }
-      retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
-    }
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(protocol + '//' + window.location.host + '/ws/games/tictactoe/lobby/')
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data)
+        if (data.type === 'matches_updated') {
+          fetchMatches(1)
+        }
+      }
+
+      socket.onclose = (event) => {
+        if (closedByUs || event.code === 1000 || event.code >= 4000) {
+          return
+        }
+        retryTimer = setTimeout(() => setReconnectKey((key) => key + 1), 2000)
+      }
+    })
 
     return () => {
       closedByUs = true
       clearTimeout(retryTimer)
-      socket.close()
+      if (socket) {
+        socket.close()
+      }
     }
   }, [reconnectKey])
 
