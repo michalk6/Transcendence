@@ -35,7 +35,10 @@ export default function Login({ onNavigate, onAuthed }) {
       body: JSON.stringify({ username, password }),
     })
 
-    if (!response.ok) {
+    if (response.status === 403 || response.status === 429) {
+      const data = await response.json()
+      setFormError(data.detail)
+    } else if (!response.ok) {
       setFormError('Invalid username or password')
     } else {
       const meResponse = await fetch('/api/users/me/')
