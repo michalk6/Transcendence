@@ -115,7 +115,7 @@ export default function GeneralChat() {
       {errorAlert}
 
       <Form onSubmit={handleSubmit} className="d-flex gap-2">
-        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
+        <Form.Control name="message" ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
         <Button type="submit">Send</Button>
       </Form>
     </div>
