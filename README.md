@@ -117,10 +117,12 @@ Open **https://localhost:8443** (or the port you chose) in Chrome. The TLS certi
 make down                          # stop, data stays
 make logs                          # follow logs
 make clean                         # stop and delete the database and Vault data
+make fclean                        # clean + remove all images of the project
 make re                            # rebuild everything from scratch
 make manage CMD=createsuperuser    # admin at /admin/
 make vault-list                    # names of the secrets stored in Vault
 make vault-get KEY=SECRET_KEY      # show one secret
+make vault-set KEY=NAME            # change a secret (typed in hidden)
 ```
 
 More details about the containers are in [DOCKER.md](DOCKER.md).
@@ -131,7 +133,7 @@ More details about the containers are in [DOCKER.md](DOCKER.md).
 |---|---|---|---|
 | Michał Kurek | `mikurek` | **Tech Lead / Architect**, Backend Developer | Chose the backend stack (Django, DRF, Channels, SimpleJWT), designed the database schema and the app structure, built authentication, users, relations, chat and the game engine, wrote the API documentation, reviewed backend changes. |
 | Łukasz Koc | `lkoc` | **Product Owner**, Frontend Developer | Made sure the app was easy to use for players (navigation, "How to play" page, Top 3 ranking on the home page, logged-out visitors not forced to the login page), checked finished features before they were merged, wrote the README for evaluators. |
-| Bartosz Kaleta | `bkaleta` | **Project Manager / Scrum Master**, Frontend Developer | Organized team meetings on Discord roughly every two weeks and split the tasks, kept a list of backend gaps the frontend ran into and reported them to the backend developers, reviewed and merged backend PRs, managed risks by delivering the mandatory Privacy Policy and Terms of Service early. |
+| Bartosz Kaleta | `bkaleta` | **Project Manager / Scrum Master**, Frontend Developer | Organized team meetings on Discord roughly every two weeks and split the tasks, kept a list of backend gaps the frontend ran into and reported them to the backend developers, reviewed and merged backend PRs, managed risks by delivering the mandatory Privacy Policy and Terms of Service early, built the Cybersecurity module (ModSecurity WAF and HashiCorp Vault). |
 | Piotr Ruszkiewicz | `pruszkie` | **DevOps**, Backend Developer | Built the Docker / nginx / HTTPS infrastructure, avatar upload, chat API improvements, match usernames, ranking endpoint, match limits and cancellation. |
 
 The roles above follow the split suggested by the subject and we tried to stick to it, but in practice all four of us worked mainly as developers. Decisions, priorities and problems were discussed together at regular team meetings rather than handled by one person.
@@ -392,9 +394,13 @@ The live board of a running match is kept in Redis, only the final result is wri
 - User profile with avatar, details editing and password change.
 - Privacy Policy and Terms of Service pages.
 - Cybersecurity module - ModSecurity WAF with OWASP CRS, security headers and rate limit in nginx, HashiCorp Vault for secrets (vault-init, vault-agent, read-only AppRole, tmpfs secret files, `make vault-*` commands).
+- WAF follow-up - blocked requests answered with JSON so the forms show a readable message, fewer false positives for names and group names, avatar uploaded under a safe file name.
+- `make` targets for Vault (`vault-list` / `vault-get` / `vault-set`) and `make manage`, a "ready" message when the stack is up, `make fclean` also removes the images.
+- LF line endings forced in `.gitattributes`, so the project also starts from a Windows clone.
+- Friend request that no longer exists (blocked or cancelled) handled with a message instead of an error.
 - WebSocket reconnection after a lost connection.
 - "Sign in to play" button on the home page for logged-out visitors.
-- Challenges - Switching login from tokens saved in the browser to secure cookies. The app could no longer read the token itself, so it had to ask the server on startup whether the user is logged in, send a CSRF token with every change, and refresh the session automatically when it expires. Another challenge was making chat messages appear live. The first message of a new private chat creates the room on the server, so the app had to pick up the new room from that first reply.
+- Challenges - Switching login from tokens saved in the browser to secure cookies. The app could no longer read the token itself, so it had to ask the server on startup whether the user is logged in, send a CSRF token with every change, and refresh the session automatically when it expires. Another challenge was making chat messages appear live. The first message of a new private chat creates the room on the server, so the app had to pick up the new room from that first reply. Another challenge was tuning the WAF: at paranoia level 2 it blocked normal input like "tic tac toe pros" or "Ania <3", and the forms hung because the block page was HTML. It was solved with narrow per-field rule exclusions found in the audit log, and JSON error pages in nginx.
 
 ### Piotr Ruszkiewicz (`pruszkie`)
 - Docker Compose stack (PostgreSQL, Redis, Django on Daphne, nginx), self-signed TLS, HTTPS-only entry point, Makefile, `DOCKER.md`.
