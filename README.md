@@ -154,7 +154,7 @@ The roles above follow the split suggested by the subject and we tried to stick 
 | Cache / state | **Redis 7** | Channels layer, presence (online status with TTL), live game state, per-match locks against race conditions. |
 | API docs | **drf-spectacular** (OpenAPI 3, Swagger UI) | Generated, always up-to-date documentation. |
 | Image processing | **Pillow** | Avatar validation (type, size), resize and re-encode. |
-| Infrastructure | **Docker Compose**, **nginx** (TLS 1.2/1.3, reverse proxy) | Whole stack with one command, only one HTTPS port exposed. |
+| Infrastructure | **Docker Compose**, **nginx** (TLS 1.2/1.3, reverse proxy), **ModSecurity v3 + OWASP CRS 4.31** (WAF) | Whole stack with one command, only one HTTPS port exposed, every request inspected by the WAF before it reaches Django. |
 
 ## Database Schema
 
@@ -407,6 +407,12 @@ The live board of a running match is kept in Redis, only the final result is wri
 - [PostgreSQL](https://www.postgresql.org/docs/16/) and [Redis](https://redis.io/docs/)
 - [MDN - WebSockets API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API), [MDN - HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies)
 - [OWASP - CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [OWASP ModSecurity - Reference Manual (v3)](https://github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual-(v3.x))
+- [OWASP Core Rule Set documentation](https://coreruleset.org/docs/) - paranoia levels, anomaly scoring, rule exclusions
+- [OWASP CRS Docker image (modsecurity-crs-docker)](https://github.com/coreruleset/modsecurity-crs-docker) - configuration through environment variables
+- [OWASP Secure Headers Project](https://owasp.org/www-project-secure-headers/)
+- [MDN - Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy)
+- [nginx - limit_req module (rate limiting)](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
 - [Ultimate tic-tac-toe - Wikipedia](https://en.wikipedia.org/wiki/Ultimate_tic-tac-toe)
 
 ### Use of AI
