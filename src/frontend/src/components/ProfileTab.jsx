@@ -103,7 +103,7 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
     }
 
     const formData = new FormData()
-    formData.append('avatar', file)
+    formData.append('avatar', file, 'avatar.' + file.type.split('/')[1])
 
     const response = await apiFetch('/api/avatars/me/', {
       method: 'PUT',

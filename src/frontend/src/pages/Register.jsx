@@ -57,6 +57,9 @@ export default function Register({ onNavigate, onAuthed }) {
 
     if (!response.ok) {
       setErrors(data)
+      if (typeof data.detail === 'string') {
+        setFormError(data.detail)
+      }
     } else {
       const meResponse = await fetch('/api/users/me/')
       const user = await meResponse.json()
