@@ -24,13 +24,14 @@ The goal of the project was to build a complete, production-like web application
 - "How to play" rules with an illustrated board.
 - Privacy Policy and Terms of Service pages linked from the footer, with required consent on registration.
 - Interactive API documentation (Swagger / OpenAPI) at `/api/docs/`.
+- Hardened security - every request goes through a ModSecurity WAF with the OWASP Core Rule Set, and the secrets (Django key, database and admin passwords) are kept encrypted in HashiCorp Vault instead of the containers' environment.
 
 ## Instructions
 
 ### Prerequisites
 
 - Docker Engine with the Compose plugin (the `docker compose` command, Compose v2 or newer). Tested with Docker 29.10.1 and Docker Compose 5.8.1 (rootless Docker on the school computers).
-- `make` (optional, only a shortcut).
+- `make`. It starts the stack and gives the `vault-*` commands for reading secrets.
 - Latest stable Google Chrome.
 - A free HTTPS port on the host: `443`, or any port from `1024` up with rootless Docker (see Quick start).
 
@@ -47,14 +48,14 @@ cp .env.example .env
 | Variable | Meaning |
 |---|---|
 | `HTTPS_PORT` | Port on the host, default `443`. With rootless Docker or if `443` is busy, use any free port from `1024` up (e.g. `8443`) and use the same port in `CSRF_TRUSTED_ORIGINS`. |
-| `SECRET_KEY` | Django secret key, **required**. Any long random string. |
+| `SECRET_KEY` | Django secret key. Leave empty and Vault generates a random one on the first start, or set your own. |
 | `DEBUG` | Keep `False` in containers. |
 | `ALLOWED_HOSTS` | Hosts Django answers to. Add the machine's LAN IP to play from a second computer. |
 | `CSRF_TRUSTED_ORIGINS` | Full origins (`https://host:port`) the browser uses. Add the LAN IP origin as well. |
-| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Database credentials (used by the db container and by Django). |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Database name, user and password. `POSTGRES_PASSWORD` can stay empty, Vault generates it. |
 | `DB_HOST` / `DB_PORT` | `db` / `5432`. |
 | `REDIS_URL` | `redis://redis:6379/0`. |
-| `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` | Optional. Admin account created on startup, if it does not exist yet. Admin panel at `/admin/`. |
+| `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` | Optional. Admin account created on startup, if it does not exist yet. Admin panel at `/admin/`. The password can stay empty, Vault generates it (`make vault-get KEY=DJANGO_SUPERUSER_PASSWORD`). |
 
 `.env` is ignored by git. Never commit it.
 
@@ -90,15 +91,15 @@ DJANGO_SUPERUSER_EMAIL=admin@example.com
 DJANGO_SUPERUSER_PASSWORD=
 ```
 
-Every value that is not marked optional must be filled in. The example above shows working values for everything except the secrets (`SECRET_KEY`, `POSTGRES_PASSWORD`, `DJANGO_SUPERUSER_PASSWORD`), which you choose yourself. A random `SECRET_KEY` can be generated with `openssl rand -hex 32`. `DB_HOST` must be `db` (the name of the database container). If `POSTGRES_DB` is left empty, Django silently falls back to a local SQLite file instead of PostgreSQL.
+Every value that is not marked optional must be filled in. The example above is a working file. `SECRET_KEY`, `POSTGRES_PASSWORD` and `DJANGO_SUPERUSER_PASSWORD` can stay empty: on the first start they are generated and stored in HashiCorp Vault, and can be read later with `make vault-get KEY=NAME` (e.g. `make vault-get KEY=DJANGO_SUPERUSER_PASSWORD` to log in at `/admin/` as the admin user). `DB_HOST` must be `db` (the name of the database container). If `POSTGRES_DB` is left empty, Django silently falls back to a local SQLite file instead of PostgreSQL.
 
 `8443` is only an example. Rootless Docker (e.g. on the school computers) cannot open ports below 1024, so pick any free port from 1024 up and use the same port in `CSRF_TRUSTED_ORIGINS`. On a machine with regular Docker you can keep `443` and `https://localhost` instead.
 
 Start everything with one command:
 
 ```bash
-make                # or: docker compose up -d --build
-docker compose ps   # all services should be running
+make                    # prints "ready: https://localhost:<port>" when everything is up
+docker compose ps -a    # all services running, vault-init "Exited (0)"
 ```
 
 Open **https://localhost:8443** (or the port you chose) in Chrome. The TLS certificate is self-signed, so choose *Advanced → Proceed* the first time.
@@ -107,17 +108,19 @@ Open **https://localhost:8443** (or the port you chose) in Chrome. The TLS certi
 
 1. Find the IP of the machine running Docker (e.g. `hostname -I`, first address, e.g. `192.168.1.20`).
 2. In `.env` add it to `ALLOWED_HOSTS` (`localhost,127.0.0.1,192.168.1.20`) and to `CSRF_TRUSTED_ORIGINS` (`https://localhost:8443,https://192.168.1.20:8443`).
-3. `docker compose up -d --force-recreate`.
+3. `make`.
 4. On the second computer open `https://192.168.1.20:8443`, accept the certificate warning and log in with a different account.
 
 ### Useful commands
 
 ```bash
-make down       # stop, data stays
-make logs       # follow logs
-make clean      # stop and delete the database volume
-make re         # rebuild everything from scratch
-docker compose exec backend python manage.py createsuperuser   # admin at /admin/
+make down                          # stop, data stays
+make logs                          # follow logs
+make clean                         # stop and delete the database and Vault data
+make re                            # rebuild everything from scratch
+make manage CMD=createsuperuser    # admin at /admin/
+make vault-list                    # names of the secrets stored in Vault
+make vault-get KEY=SECRET_KEY      # show one secret
 ```
 
 More details about the containers are in [DOCKER.md](DOCKER.md).
@@ -154,7 +157,8 @@ The roles above follow the split suggested by the subject and we tried to stick 
 | Cache / state | **Redis 7** | Channels layer, presence (online status with TTL), live game state, per-match locks against race conditions. |
 | API docs | **drf-spectacular** (OpenAPI 3, Swagger UI) | Generated, always up-to-date documentation. |
 | Image processing | **Pillow** | Avatar validation (type, size), resize and re-encode. |
-| Infrastructure | **Docker Compose**, **nginx** (TLS 1.2/1.3, reverse proxy) | Whole stack with one command, only one HTTPS port exposed. |
+| Infrastructure | **Docker Compose**, **nginx** (TLS 1.2/1.3, reverse proxy), **ModSecurity v3 + OWASP CRS 4.31** (WAF) | Whole stack with one command, only one HTTPS port exposed, every request inspected by the WAF before it reaches Django. |
+| Secrets | **HashiCorp Vault 2.2** (KV v2, AppRole, Vault Agent, audit log) | Secrets stored encrypted, read-only access for the app, delivered to the containers in RAM only. |
 
 ## Database Schema
 
@@ -328,6 +332,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 | Docker & HTTPS | Compose stack, nginx TLS reverse proxy, single command start. | Piotr |
 | API documentation | OpenAPI schema + Swagger UI. | Michał |
 | Spectator mode | "Live matches" tab, watch any match in progress in real time. | Michał (backend), Łukasz (frontend) |
+| WAF & secrets | ModSecurity + OWASP CRS in nginx, security headers, login rate limit, secrets in HashiCorp Vault, `make vault-*` commands. | Bartosz |
 
 ## Modules
 
@@ -342,7 +347,8 @@ The live board of a running match is kept in Redis, only the final result is wri
 | 7 | Gaming - Remote players | Major | 2 | Michał, Piotr, Łukasz |
 | 8 | Gaming - Spectator mode | Minor | 1 | Michał, Łukasz |
 | 9 | Web - Advanced search with filters, sorting and pagination | Minor | 1 | Michał, Łukasz |
-| | **Total** | | **15** | |
+| 10 | Cybersecurity - WAF/ModSecurity (hardened) + HashiCorp Vault for secrets | Major | 2 | Bartosz |
+| | **Total** | | **17** | |
 
 ### How each module was implemented
 
@@ -355,6 +361,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 7. **Remote players** - two players on two computers play through the same match socket. Each move is processed under a Redis lock to avoid race conditions; a 60-second turn deadline handles a player who disappears (timeout = forfeit); a player who leaves can come back to their running match from the lobby (`?mine=true`); the socket reconnects after a session refresh.
 8. **Spectator mode** - any user can open a match that is in progress and watch it live. The match WebSocket sends the current board to everyone who connects and broadcasts every move to the whole match group, so spectators get real-time updates without being able to move (only `player_x` and `player_o` can play).
 9. **Advanced search** - the friends list on every public profile can be searched by name, filtered (all / mutual / not mutual friends), sorted (your friends first, name A-Z, name Z-A) and paginated. All options can be combined, and the work is done by the database through `GET /api/users/profile/<username>/friends/?search=&mutuality=&sort=&page=`, so only one page of results is sent to the browser. Chosen because friends lists are the main way to find people to play with.
+10. **WAF + Vault** - nginx runs ModSecurity v3 with the OWASP Core Rule Set 4.31 in blocking mode (paranoia level 2 for blocking, 3 for logging). Every request gets an anomaly score and is rejected with 403 when it looks like SQL injection, XSS, path traversal or another known attack. Only two narrow exceptions exist: password fields (any characters allowed in a password) and the rule against an IP address as host. nginx also adds security headers (HSTS, CSP for the React app, X-Frame-Options, nosniff, Referrer-Policy) and limits login / register to 10 requests per minute per IP. Secrets live in HashiCorp Vault (server mode, encrypted file storage, own internal network that backend and nginx cannot reach, audit log). On every `make` a one-shot `vault-init` container unseals Vault and copies the secrets from `.env` (empty ones are generated), then `vault-agent` logs in with a read-only AppRole and writes them to RAM-only (tmpfs) files: PostgreSQL reads its password from a file and Django loads its secrets on start, so `docker inspect` shows no secret. `make vault-list / vault-get / vault-set` let the team read or change a secret without typing it on the command line.
 
 ## Individual Contributions
 
@@ -384,6 +391,7 @@ The live board of a running match is kept in Redis, only the final result is wri
 - Shared `ConfirmModal` component.
 - User profile with avatar, details editing and password change.
 - Privacy Policy and Terms of Service pages.
+- Cybersecurity module - ModSecurity WAF with OWASP CRS, security headers and rate limit in nginx, HashiCorp Vault for secrets (vault-init, vault-agent, read-only AppRole, tmpfs secret files, `make vault-*` commands).
 - Challenges - Switching login from tokens saved in the browser to secure cookies. The app could no longer read the token itself, so it had to ask the server on startup whether the user is logged in, send a CSRF token with every change, and refresh the session automatically when it expires. Another challenge was making chat messages appear live. The first message of a new private chat creates the room on the server, so the app had to pick up the new room from that first reply.
 
 ### Piotr Ruszkiewicz (`pruszkie`)
@@ -407,6 +415,15 @@ The live board of a running match is kept in Redis, only the final result is wri
 - [PostgreSQL](https://www.postgresql.org/docs/16/) and [Redis](https://redis.io/docs/)
 - [MDN - WebSockets API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API), [MDN - HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies)
 - [OWASP - CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [OWASP ModSecurity - Reference Manual (v3)](https://github.com/owasp-modsecurity/ModSecurity/wiki/Reference-Manual-(v3.x))
+- [OWASP Core Rule Set documentation](https://coreruleset.org/docs/) - paranoia levels, anomaly scoring, rule exclusions
+- [OWASP CRS Docker image (modsecurity-crs-docker)](https://github.com/coreruleset/modsecurity-crs-docker) - configuration through environment variables
+- [OWASP Secure Headers Project](https://owasp.org/www-project-secure-headers/)
+- [MDN - Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy)
+- [nginx - limit_req module (rate limiting)](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
+- [HashiCorp Vault documentation](https://developer.hashicorp.com/vault/docs) - seal / unseal, KV v2, policies, audit devices
+- [Vault AppRole auth method](https://developer.hashicorp.com/vault/docs/auth/approle) and [Vault Agent templates](https://developer.hashicorp.com/vault/docs/agent-and-proxy/agent/template)
+- [PostgreSQL Docker image - Docker secrets (`POSTGRES_PASSWORD_FILE`)](https://hub.docker.com/_/postgres)
 - [Ultimate tic-tac-toe - Wikipedia](https://en.wikipedia.org/wiki/Ultimate_tic-tac-toe)
 
 ### Use of AI

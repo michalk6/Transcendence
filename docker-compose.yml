@@ -3,11 +3,18 @@ services:
     db:
         image: postgres:16-alpine
         container_name: db
-        env_file: .env
+        environment:
+            - POSTGRES_DB=${POSTGRES_DB}
+            - POSTGRES_USER=${POSTGRES_USER}
+            - POSTGRES_PASSWORD_FILE=/run/secrets/db/db_password
         volumes:
             - postgres_data:/var/lib/postgresql/data
+            - vault_secrets_db:/run/secrets/db:ro
         networks:
             - transcendence
+        depends_on:
+            vault-agent:
+                condition: service_healthy
         # backend waits until postgres really accepts connections
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -24,6 +31,63 @@ services:
             - transcendence
         restart: always
 
+    vault:
+        image: hashicorp/vault:2.2.2
+        container_name: vault
+        command: server
+        volumes:
+            - ./docker/vault/config/vault.hcl:/vault/config/vault.hcl:ro
+            - vault_data:/vault/file
+            - vault_logs:/vault/logs
+        networks:
+            - vault_net
+        healthcheck:
+            test: ["CMD-SHELL", "wget -q -O /dev/null 'http://127.0.0.1:8200/v1/sys/health?uninitcode=200&sealedcode=200'"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+        restart: always
+
+    vault-init:
+        image: hashicorp/vault:2.2.2
+        container_name: vault-init
+        user: root
+        entrypoint: ["/bin/sh", "/vault-init/vault-init.sh"]
+        environment:
+            - VAULT_ADDR=http://vault:8200
+        volumes:
+            - ./docker/vault/init:/vault-init:ro
+            - ./.env:/run/vault-init/.env:ro
+            - vault_keys:/vault/keys
+            - vault_approle:/vault/approle
+        networks:
+            - vault_net
+        depends_on:
+            vault:
+                condition: service_healthy
+        restart: "no"
+
+    vault-agent:
+        image: hashicorp/vault:2.2.2
+        container_name: vault-agent
+        command: agent -config=/vault/agent/agent.hcl
+        volumes:
+            - ./docker/vault/agent:/vault/agent:ro
+            - vault_approle:/vault/approle:ro
+            - vault_secrets_backend:/run/secrets/backend
+            - vault_secrets_db:/run/secrets/db
+        networks:
+            - vault_net
+        depends_on:
+            vault-init:
+                condition: service_completed_successfully
+        healthcheck:
+            test: ["CMD-SHELL", "test -s /run/secrets/backend/backend.env && test -s /run/secrets/db/db_password"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+        restart: always
+
     # django api
     backend:
         build:
@@ -31,15 +95,28 @@ services:
             dockerfile: docker/backend/Dockerfile
         container_name: backend
         image: transcendence-backend
-        env_file: .env
+        environment:
+            - DEBUG=${DEBUG}
+            - ALLOWED_HOSTS=${ALLOWED_HOSTS}
+            - CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS}
+            - POSTGRES_DB=${POSTGRES_DB}
+            - POSTGRES_USER=${POSTGRES_USER}
+            - DB_HOST=${DB_HOST}
+            - DB_PORT=${DB_PORT}
+            - REDIS_URL=${REDIS_URL}
+            - DJANGO_SUPERUSER_USERNAME=${DJANGO_SUPERUSER_USERNAME:-}
+            - DJANGO_SUPERUSER_EMAIL=${DJANGO_SUPERUSER_EMAIL:-}
         volumes:
             - static_data:/app/staticfiles
             # uploaded avatars, without it they are lost when the container is recreated
             - media_data:/app/media
+            - vault_secrets_backend:/run/secrets/backend:ro
         networks:
             - transcendence
         depends_on:
             db:
+                condition: service_healthy
+            vault-agent:
                 condition: service_healthy
         restart: always
 
@@ -51,20 +128,44 @@ services:
         container_name: nginx
         image: transcendence-nginx
         ports:
-            - "${HTTPS_PORT}:443"
+            - "${HTTPS_PORT}:8443"
+        environment:
+            - MODSEC_RULE_ENGINE=${MODSEC_RULE_ENGINE:-On}
+            - BLOCKING_PARANOIA=2
+            - DETECTION_PARANOIA=3
+            - ALLOWED_METHODS=GET HEAD POST PUT PATCH DELETE OPTIONS
         volumes:
             - static_data:/var/www/static:ro
         networks:
             - transcendence
         depends_on:
             - backend
+        healthcheck:
+            interval: 5s
         restart: always
 
 volumes:
     postgres_data:
     static_data:
     media_data:
+    vault_data:
+    vault_logs:
+    vault_keys:
+    vault_approle:
+    vault_secrets_backend:
+        driver_opts:
+            type: tmpfs
+            device: tmpfs
+            o: "size=1m,uid=100,gid=1000,mode=0700"
+    vault_secrets_db:
+        driver_opts:
+            type: tmpfs
+            device: tmpfs
+            o: "size=1m,uid=100,gid=1000,mode=0755"
 
 networks:
     transcendence:
         driver: bridge
+    vault_net:
+        driver: bridge
+        internal: true
