@@ -141,6 +141,9 @@ class BlockUserView(generics.GenericAPIView):
                 status=status.HTTP_409_CONFLICT,
             )
 
+        user.sent_friend_requests.filter(receiver=to_block).delete()
+        user.received_friend_requests.filter(sender=to_block).delete()
+
         user.block_user(to_block)
         return Response(
             {"message": f"User {to_block} blocked"},
