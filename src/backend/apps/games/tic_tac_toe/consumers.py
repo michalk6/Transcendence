@@ -1,4 +1,4 @@
-from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from apps.core.consumers import SafeJsonWebsocketConsumer
 from django.contrib.auth import get_user_model
 from apps.games.tic_tac_toe.models import Match
 from channels.db import database_sync_to_async
@@ -16,7 +16,7 @@ def match_group(match_id):
     return f"match_{match_id}"
 
 
-class GameConsumer(AsyncJsonWebsocketConsumer):
+class GameConsumer(SafeJsonWebsocketConsumer):
     async def connect(self) -> None:
         await self.accept()
 
@@ -219,7 +219,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         ).first()
 
 
-class LobbyConsumer(AsyncJsonWebsocketConsumer):
+class LobbyConsumer(SafeJsonWebsocketConsumer):
     async def connect(self) -> None:
         await self.channel_layer.group_add(GAME_LOBBY_GROUP, self.channel_name)
 
