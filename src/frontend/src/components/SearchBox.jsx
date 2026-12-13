@@ -5,6 +5,7 @@ export default function SearchBox({ value, onChange, onSubmit, placeholder }) {
   return (
     <Form onSubmit={onSubmit} className="d-flex gap-2 mb-2">
       <Form.Control
+        name="search"
         size="sm"
         placeholder={placeholder}
         value={value}

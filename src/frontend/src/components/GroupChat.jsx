@@ -241,7 +241,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
   if (showRenameForm) {
     renameFormContent = (
       <Form onSubmit={handleRename} className="d-flex gap-2 mb-2">
-        <Form.Control ref={nameRef} placeholder="New name" defaultValue={displayName} maxLength={100} />
+        <Form.Control name="group_name" ref={nameRef} placeholder="New name" defaultValue={displayName} maxLength={100} />
         <Button type="submit" size="sm" className="btn-register">
           Save
         </Button>
@@ -265,6 +265,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
         <Form onSubmit={handleAddMembers}>
           {friends.map((friend) => (
             <Form.Check
+              name="members"
               key={friend.id}
               type="checkbox"
               label={<span className="username-truncate">{friend.username}</span>}
@@ -326,7 +327,7 @@ export default function GroupChat({ roomId, roomName, onBack, socket, lastMessag
       </div>
 
       <Form onSubmit={handleSend} className="d-flex gap-2">
-        <Form.Control ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
+        <Form.Control name="message" ref={inputRef} placeholder="Message" autoComplete="off" maxLength={2000} />
         <Button type="submit">Send</Button>
       </Form>
 

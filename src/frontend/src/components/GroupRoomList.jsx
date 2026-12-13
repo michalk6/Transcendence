@@ -193,6 +193,7 @@ export default function GroupRoomList({ username, onOpenRoom }) {
         <Form onSubmit={handleCreateRoom} className="mb-3">
           {friends.map((friend) => (
             <Form.Check
+              name="members"
               key={friend.id}
               type="checkbox"
               label={<span className="username-truncate">{friend.username}</span>}
@@ -201,7 +202,7 @@ export default function GroupRoomList({ username, onOpenRoom }) {
             />
           ))}
 
-          <Form.Control ref={nameRef} placeholder="Chat name (optional)" className="mt-2 mb-2" maxLength={100} />
+          <Form.Control name="group_name" ref={nameRef} placeholder="Chat name (optional)" className="mt-2 mb-2" maxLength={100} />
 
           <Button type="submit" className="btn-register" size="sm">
             Create

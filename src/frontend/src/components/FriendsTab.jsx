@@ -575,6 +575,7 @@ export default function FriendsTab({ username, onChanged, onMessage, reloadKey, 
               Remove <strong>{removeTarget && removeTarget.username}</strong> from your friends?
             </p>
             <Form.Check
+              name="also_block"
               type="checkbox"
               label="Also block this user"
               checked={alsoBlock}

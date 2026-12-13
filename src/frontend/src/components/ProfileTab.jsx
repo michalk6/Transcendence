@@ -274,19 +274,19 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       <Form onSubmit={handleSaveProfile} className="mb-3">
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Username</Form.Label>
-          <Form.Control ref={usernameRef} defaultValue={user.username} maxLength={150} />
+          <Form.Control name="username" ref={usernameRef} defaultValue={user.username} maxLength={150} />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Email</Form.Label>
-          <Form.Control ref={emailRef} defaultValue={user.email} maxLength={254} />
+          <Form.Control name="email" ref={emailRef} defaultValue={user.email} maxLength={254} />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">First name</Form.Label>
-          <Form.Control ref={firstNameRef} defaultValue={user.first_name} maxLength={150} />
+          <Form.Control name="first_name" ref={firstNameRef} defaultValue={user.first_name} maxLength={150} />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Last name</Form.Label>
-          <Form.Control ref={lastNameRef} defaultValue={user.last_name} maxLength={150} />
+          <Form.Control name="last_name" ref={lastNameRef} defaultValue={user.last_name} maxLength={150} />
         </Form.Group>
         <Button type="submit" size="sm" className="btn-register">
           Save
@@ -301,15 +301,15 @@ export default function ProfileTab({ user, onLogout, onUserUpdated }) {
       <Form onSubmit={handleChangePassword} className="mb-3">
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Current password</Form.Label>
-          <Form.Control ref={currentPasswordRef} type="password" autoComplete="current-password" />
+          <Form.Control name="current_password" ref={currentPasswordRef} type="password" autoComplete="current-password" />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">New password</Form.Label>
-          <Form.Control ref={newPasswordRef} type="password" autoComplete="new-password" />
+          <Form.Control name="new_password" ref={newPasswordRef} type="password" autoComplete="new-password" />
         </Form.Group>
         <Form.Group className="mb-2">
           <Form.Label className="small text-body-secondary mb-1">Repeat new password</Form.Label>
-          <Form.Control ref={repeatPasswordRef} type="password" autoComplete="new-password" />
+          <Form.Control name="repeat_password" ref={repeatPasswordRef} type="password" autoComplete="new-password" />
         </Form.Group>
         <Button type="submit" size="sm" className="btn-register">
           Change password

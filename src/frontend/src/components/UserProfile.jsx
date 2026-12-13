@@ -188,6 +188,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
     if (profile.mutual_friends !== null) {
       mutualitySelect = (
         <Form.Select
+          name="mutuality"
           size="sm"
           value={mutuality}
           onChange={handleMutualityChange}
@@ -202,6 +203,7 @@ export default function UserProfile({ username, onClose, onlineUserIds }) {
 
     const sortSelect = (
       <Form.Select
+        name="sort"
         size="sm"
         value={sort}
         onChange={handleSortChange}
